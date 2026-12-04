@@ -435,8 +435,12 @@ button:focus-visible,summary:focus-visible,input:focus-visible,select:focus-visi
 }
 
 /* ===== v1.66 ホーム画面（COCOMI WORKS） ===== */
-.home-gate{display:none;position:fixed;inset:0;z-index:3000;background:#e9eff1;align-items:center;justify-content:center;padding:24px 18px;overflow:auto;}
+.home-gate{display:none;position:fixed;top:var(--stg-banner-top,0px);right:0;bottom:0;left:0;z-index:3000;background:#e9eff1;align-items:center;justify-content:center;padding:24px 18px;overflow:auto;}
 body.home-pick .home-gate{display:flex;}
+#stagingBanner{position:fixed;top:0;left:0;right:0;z-index:4000;background:#c2410c;color:#fff;text-align:center;font:700 13px/1.5 system-ui,sans-serif;padding:6px 10px calc(6px + env(safe-area-inset-top,0px));}
+.appShell{height:calc(100vh - var(--stg-banner-top,0px));height:calc(100dvh - var(--stg-banner-top,0px));}
+@media print{#stagingBanner{display:none!important;} .home-gate,.appShell{top:0!important;} .appShell{height:100vh!important;height:100dvh!important;}}
+
 body.home-pick{overflow:auto;}
 body.home-pick .appShell,#homeGate.hidden{display:none!important;}
 body.home-pick #saveFailure{display:none!important;}
@@ -468,11 +472,57 @@ body.home-pick .home-back-btn{display:none;}
 #homeContinue[hidden],#homeContinueSub[hidden]{display:none!important;}
 
 @media print{
-  #homeGate,.home-back-btn{display:none!important;}
+  #homeGate,.home-back-btn,#stagingBanner{display:none!important;}
   body.home-pick .appShell{display:grid!important;}
 }
 
 </style>
+
+<script>
+/* 本番(/hw-site-drawing/)とお試し版(/hw-site-drawing-staging/)は同じオリジン
+   (https://akiyamanx.github.io) なので、IndexedDB と localStorage を分けないと混ざる。
+   お試し版のときだけ別DB名・キー接頭辞と橙帯を使う。本番の HWGenchoDrawDB は触らない。 */
+const AppProfile = (() => {
+  const staging = /^\/hw-site-drawing-staging(\/|$)/.test((typeof location !== "undefined" && location.pathname) || "");
+  const profile = {
+    staging,
+    dbName: staging ? "HWGenchoDrawDB_stg" : "HWGenchoDrawDB",
+    storagePrefix: staging ? "stgDraw:" : "",
+    storageKey: (k) => (staging ? "stgDraw:" : "") + k
+  };
+  const paint = () => {
+    if (!staging || typeof document === "undefined") return;
+    const title = document.title || "";
+    if (title && title.indexOf("（お試し）") === -1) {
+      document.title = title.replace("COCOMI現調図", "COCOMI現調図（お試し）").replace(/\bv1\.66\b/, "v1.66-stg");
+    }
+    const h1 = document.querySelector(".brandBlock h1");
+    if (h1 && h1.textContent.indexOf("（お試し）") === -1) {
+      h1.textContent = h1.textContent.replace("COCOMI現調図", "COCOMI現調図（お試し）").replace(/\bv1\.66\b/, "v1.66-stg");
+    }
+    const app = document.querySelector("#homeGate .mg-app");
+    if (app && app.textContent.indexOf("（お試し）") === -1) {
+      app.textContent = "COCOMI現調図（お試し）";
+    }
+    if (document.getElementById("stagingBanner") || !document.body) return;
+    const bar = document.createElement("div");
+    bar.id = "stagingBanner";
+    bar.setAttribute("role", "status");
+    bar.textContent = "お試し版です（本番とは別のデータ）";
+    document.body.insertBefore(bar, document.body.firstChild);
+    const fit = () => document.documentElement.style.setProperty("--stg-banner-top", bar.offsetHeight + "px");
+    fit();
+    if (typeof window !== "undefined") window.addEventListener("resize", fit);
+    if (typeof ResizeObserver !== "undefined") new ResizeObserver(fit).observe(bar);
+  };
+  if (staging && typeof document !== "undefined" && document.addEventListener) {
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", paint);
+    else paint();
+  }
+  if (typeof window !== "undefined") window.AppProfile = profile;
+  return profile;
+})();
+</script>
 </head>
 <body class="home-pick">
 <div id="homeGate" class="home-gate" role="dialog" aria-label="スタート">
@@ -1314,7 +1364,7 @@ let pinchGesture=null,touchPreGesture=null;
 let sizeArmedId=null; // v1.64: 角ハンドルをタップして「サイズ調整モード」にした記号
 let projectMeta={id:`proj_${Date.now()}`,name:'',siteType:'',siteTypeCustom:'',lastExplicitSave:null};
 // v1.65: 寸法・型番を隠す表示スイッチ。表示だけの設定で、保存データは変えない。
-const DRAWING_ONLY_KEY='hwDrawingOnlyProjects';
+const DRAWING_ONLY_KEY=AppProfile.storageKey('hwDrawingOnlyProjects');
 let drawingOnlyProjects=(()=>{try{const a=JSON.parse(localStorage.getItem(DRAWING_ONLY_KEY)||'[]');return new Set(Array.isArray(a)?a.map(String):[])}catch(_){return new Set()}})();
 let drawingOnlyShown=null;
 function drawingOnlyNow(){return drawingOnlyProjects.has(String(projectMeta?.id||''))}
@@ -2272,11 +2322,12 @@ async function retryFailedSave(){
   retryingSave=false;retrySaveBtn.disabled=false;retrySaveBtn.textContent='🔄 保存を再試行';
  }
 }
-function openProjectDb(){
+function openProjectDb(){ // AppProfile.dbName: 本番 HWGenchoDrawDB / お試し HWGenchoDrawDB_stg
+
  if(dbPromise)return dbPromise;
  dbPromise=new Promise((resolve,reject)=>{
   if(!('indexedDB' in window)){reject(new Error('IndexedDB unsupported'));return}
-  const req=indexedDB.open('HWGenchoDrawDB',1);
+  const req=indexedDB.open(AppProfile.dbName,1);
   req.onupgradeneeded=()=>{
    const db=req.result;
    if(!db.objectStoreNames.contains('records')){
