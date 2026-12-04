@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>HW現調図 統合試作 v1.65</title>
+<title>COCOMI現調図 v1.66</title>
 <style>
 :root{
   --bg:#f6f7f9;--panel:#fff;--line:#2f3338;--muted:#5f6874;
@@ -433,15 +433,77 @@ button:focus-visible,summary:focus-visible,input:focus-visible,select:focus-visi
  .appShell.cleanPreviewMode .mobilePanelButtons{display:none}
  .topActions{gap:4px}
 }
+
+/* ===== v1.66 ホーム画面（COCOMI WORKS） ===== */
+.home-gate{display:none;position:fixed;inset:0;z-index:3000;background:#e9eff1;align-items:center;justify-content:center;padding:24px 18px;overflow:auto;}
+body.home-pick .home-gate{display:flex;}
+body.home-pick{overflow:auto;}
+body.home-pick .appShell,#homeGate.hidden{display:none!important;}
+body.home-pick #saveFailure{display:none!important;}
+.mg-card{width:100%;max-width:420px;background:#fff;border-radius:20px;padding:28px 22px 22px;box-shadow:0 1px 3px rgba(13,58,68,.10),0 6px 18px rgba(13,58,68,.06);}
+.mg-series{font-size:11px;font-weight:700;letter-spacing:.16em;text-align:center;color:#067074;margin:0 0 6px;line-height:1.4;}
+.mg-series-sub{display:inline-block;margin-left:.55em;font-size:9px;font-weight:700;letter-spacing:.18em;color:#5d7480;vertical-align:1px;}
+.mg-app{font-size:20px;font-weight:800;text-align:center;letter-spacing:.02em;line-height:1.35;color:#16323d;}
+.mg-lead{text-align:center;color:#5d7480;font-size:14px;margin:8px 0 22px;line-height:1.6;}
+.mg-btn{display:block;width:100%;border:none;border-radius:14px;padding:16px 14px;font-size:17px;font-weight:800;font-family:inherit;color:#fff;background:#0a9396;margin:0;cursor:pointer;}
+.mg-btn.alt{background:#0d3a44;}
+.mg-sub{font-size:12px;color:#5d7480;margin:6px 0 16px;line-height:1.55;padding:0 2px;}
+.mg-note{font-size:11px;color:#5d7480;text-align:center;line-height:1.5;margin:8px 0 0;}
+.home-saved-back{display:inline-flex;align-items:center;border:none;background:transparent;color:#067074;font:700 13px/1.4 inherit;padding:0 0 10px;cursor:pointer;}
+#homeSavedPane .savedProjectList{max-height:min(52vh,420px);padding:0;}
+.home-back-btn{border:1.5px solid #d5e0e4;background:#fff;border-radius:10px;padding:6px 10px;font:700 13px/1.3 inherit;color:#16323d;cursor:pointer;white-space:nowrap;min-height:38px;}
+body.home-pick .home-back-btn{display:none;}
+.brandBlock .home-back-btn{margin-top:6px;}
+@media(max-width:920px){
+  /* 既存CSSは狭い画面で brandBlock を消す。ホームへ戻るボタンが見えなくなるので、1行目に見出しとホームを置く。 */
+  .topBar{flex-wrap:wrap!important;}
+  .brandBlock{display:flex!important;flex:1 1 100%!important;flex-direction:row;align-items:center;gap:8px;max-width:100%;}
+  .brandBlock h1{font-size:14px;margin:0;}
+  .brandBlock .note{display:none;}
+  .brandBlock .home-back-btn{margin-top:0;}
+  .topActions{flex:1 1 100%;}
+}
+
+#homeMenu .mg-btn{margin-top:0;}
+#homeContinue[hidden],#homeContinueSub[hidden]{display:none!important;}
+
+@media print{
+  #homeGate,.home-back-btn{display:none!important;}
+  body.home-pick .appShell{display:grid!important;}
+}
+
 </style>
 </head>
-<body>
+<body class="home-pick">
+<div id="homeGate" class="home-gate" role="dialog" aria-label="スタート">
+  <div class="mg-card">
+    <div class="mg-series" aria-label="COCOMI WORKS SERIES">COCOMI WORKS<span class="mg-series-sub">SERIES</span></div>
+    <div class="mg-app">COCOMI現調図</div>
+    <p class="mg-lead">使いたい操作を選んでね</p>
+    <div id="homeMenu">
+      <button type="button" class="mg-btn" id="homeContinue" hidden>途中の作業を続ける</button>
+      <p class="mg-sub" id="homeContinueSub" hidden>前回まで描いていた図面を、このまま続けます。</p>
+      <button type="button" class="mg-btn" id="homeNew">新しく描く</button>
+      <p class="mg-sub">まっさらな図面から書き始めます。</p>
+      <button type="button" class="mg-btn alt" id="homeSaved">保存した図面を見る</button>
+      <p class="mg-sub">この端末に保存した下書きと確定版の一覧です。</p>
+      <button type="button" class="mg-btn alt" id="homeImport">バックアップを読み込む</button>
+      <p class="mg-sub">JSONの控えから図面を開きます。</p>
+    </div>
+    <div id="homeSavedPane" class="hidden">
+      <button type="button" class="home-saved-back" id="homeSavedBack">← 戻る</button>
+      <div id="homeSavedList" class="savedProjectList"></div>
+    </div>
+    <p class="mg-note">図面はこの端末の中に、今までと同じ場所へ保存されます。ページのアドレスも同じです。</p>
+  </div>
+</div>
 <div class="wrap appShell">
 
 <div class="card topBar">
   <div class="brandBlock">
-    <h1>HW現調図 統合試作 v1.65</h1>
+    <h1>COCOMI現調図 v1.66</h1>
     <div class="note">Sペン/1本指＝作図・編集 ／ 2本指＝拡大縮小・図面移動 ／ 倍率表示をタップ＝倍率選択</div>
+    <button type="button" class="home-back-btn" id="homeBackBtn">← ホーム</button>
   </div>
 
   <div class="toolbar topActions">
@@ -2402,14 +2464,15 @@ async function loadRecordData(record){
   return await switchProject(drawing,`📂 「${drawing.projectMeta.name||'無題'}」を開きました。`);
  }catch(err){status.textContent='この保存データを読み込めませんでした。現在の図面は変更していません。';return false}
 }
-async function refreshSaveList(){
- savedProjectList.replaceChildren();
+async function refreshSaveList(root){
+ if(!root)root=savedProjectList;
+ root.replaceChildren();
  try{
   const all=(await dbGetAll())
    .filter(r=>r.kind==='draft'||r.kind==='final')
    .sort((a,b)=>String(b.updatedAt).localeCompare(String(a.updatedAt)));
   if(!all.length){
-   const d=document.createElement('div');d.className='small';d.textContent='下書き・確定版はまだありません。';savedProjectList.appendChild(d);return;
+   const d=document.createElement('div');d.className='small';d.textContent='下書き・確定版はまだありません。';root.appendChild(d);return;
   }
   all.forEach(r=>{
    const pkg=r.data||{},meta=pkg.meta||{},card=document.createElement('div');
@@ -2418,13 +2481,13 @@ async function refreshSaveList(){
    const info=document.createElement('div');info.className='savedProjectMeta';
    info.textContent=`現場種類：${currentSiteTypeLabel(meta)} ／ 保存：${displaySaveTime(r.updatedAt)}`;
    const acts=document.createElement('div');acts.className='savedProjectActions';
-   const open=document.createElement('button');open.type='button';open.textContent='開く';open.addEventListener('click',async()=>{if(await loadRecordData(r))closeSaveDialog()});
+   const open=document.createElement('button');open.type='button';open.textContent='開く';open.addEventListener('click',async()=>{if(await loadRecordData(r)){closeSaveDialog();enterEditor()}});
    const exp=document.createElement('button');exp.type='button';exp.textContent='JSON書出し';exp.addEventListener('click',()=>downloadProjectJson(pkg));
-   const del=document.createElement('button');del.type='button';del.textContent='削除';del.className='danger';del.addEventListener('click',async()=>{if(confirm('この保存データを削除しますか？')){await dbDelete(r.key);refreshSaveList()}});
-   acts.append(open,exp,del);card.append(title,info,acts);savedProjectList.appendChild(card);
+   const del=document.createElement('button');del.type='button';del.textContent='削除';del.className='danger';del.addEventListener('click',async()=>{if(confirm('この保存データを削除しますか？')){await dbDelete(r.key);refreshSaveList(root)}});
+   acts.append(open,exp,del);card.append(title,info,acts);root.appendChild(card);
   });
  }catch(err){
-  const d=document.createElement('div');d.className='small';d.textContent='保存一覧を読み込めませんでした。';savedProjectList.appendChild(d);
+  const d=document.createElement('div');d.className='small';d.textContent='保存一覧を読み込めませんでした。';root.appendChild(d);
  }
 }
 function localFileDate(date=new Date()){
@@ -2456,6 +2519,47 @@ async function newBlankProject(){
  const meta={id:`proj_${Date.now()}_${Math.random().toString(36).slice(2,8)}`,name:'',siteType:'',siteTypeCustom:'',lastExplicitSave:null};
  return switchProject({extent:20,objects:[],doors:[],walls:[],nextId:100,projectMeta:meta,sketch:emptySketch()},'＋ 新しい空白図面を開始しました。前の図面は下書きに残しています。');
 }
+function isEmptyDrawing(){
+ return !hasSketch() && !objects.length && !doors.length && !walls.length && !projectMeta.name;
+}
+let hasEditorSession=false, hasRestoredAutosave=false;
+function updateHomeContinue(){
+ const show=hasRestoredAutosave||hasEditorSession||!isEmptyDrawing();
+ const btn=document.getElementById('homeContinue'), sub=document.getElementById('homeContinueSub');
+ if(btn)btn.hidden=!show; if(sub)sub.hidden=!show;
+}
+function showHome(){
+ document.body.classList.add('home-pick');
+ const menu=document.getElementById('homeMenu'), pane=document.getElementById('homeSavedPane');
+ if(menu)menu.classList.remove('hidden'); if(pane)pane.classList.add('hidden');
+ updateHomeContinue();
+ saveAutosave();
+}
+function enterEditor(message){
+ hasEditorSession=true;
+ document.body.classList.remove('home-pick');
+ const gate=document.getElementById('homeGate');
+ const menu=document.getElementById('homeMenu'), pane=document.getElementById('homeSavedPane');
+ if(menu)menu.classList.remove('hidden'); if(pane)pane.classList.add('hidden');
+ if(message)status.textContent=message;
+ requestAnimationFrame(()=>{try{fitView();render()}catch(_){ }});
+}
+async function startNewFromHome(){
+ if(isEmptyDrawing()&&!hasEditorSession){
+  fitView();render();initHistory();
+  enterEditor('＋ 新しい空白図面を開始しました。');
+  return;
+ }
+ if(!isEmptyDrawing()&&!confirm('いまの図面を下書きに残して、新しい空白図面を開始しますか？'))return;
+ const ok=await newBlankProject();
+ if(ok!==false)enterEditor();
+}
+function showHomeSavedList(){
+ const menu=document.getElementById('homeMenu'), pane=document.getElementById('homeSavedPane'), list=document.getElementById('homeSavedList');
+ if(menu)menu.classList.add('hidden'); if(pane)pane.classList.remove('hidden');
+ refreshSaveList(list||undefined);
+}
+
 async function initPersistence(){
  syncProjectMetaUi();
  try{
@@ -4445,11 +4549,21 @@ excelTemplateFile.addEventListener('change',async()=>{
 exportProjectBtn.addEventListener('click',()=>downloadProjectJson(projectPackage('backup')));
 importProjectBtn.addEventListener('click',()=>importProjectFile.click());
 importProjectFile.addEventListener('change',async()=>{
- const f=importProjectFile.files?.[0];if(f)await importProjectJson(f);importProjectFile.value='';
+ const f=importProjectFile.files?.[0];if(f){const ok=await importProjectJson(f);if(ok)enterEditor()}importProjectFile.value='';
 });
 newBlankBtn.addEventListener('click',()=>{
  if(confirm('現在の図面を下書きに残して、新しい空白図面を開始しますか？'))newBlankProject();
 });
+document.getElementById('homeContinue')?.addEventListener('click',()=>enterEditor(hasEditorSession?null:'前回の作業途中データを開きました。'));
+document.getElementById('homeNew')?.addEventListener('click',()=>startNewFromHome());
+document.getElementById('homeSaved')?.addEventListener('click',()=>showHomeSavedList());
+document.getElementById('homeSavedBack')?.addEventListener('click',()=>{
+ const menu=document.getElementById('homeMenu'), pane=document.getElementById('homeSavedPane');
+ if(pane)pane.classList.add('hidden'); if(menu)menu.classList.remove('hidden');
+});
+document.getElementById('homeImport')?.addEventListener('click',()=>importProjectFile.click());
+document.getElementById('homeBackBtn')?.addEventListener('click',()=>showHome());
+
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')saveAutosave()});
 window.addEventListener('pagehide',()=>{saveAutosave()});
 
@@ -4488,8 +4602,11 @@ document.getElementById('reset').addEventListener('click',()=>{extent=20;documen
 (async()=>{
  const restored=await initPersistence();
  if(!restored){
-  demo();fitView();render();initHistory();scheduleAutosave(200);
+  fitView();render();initHistory();
+ }else{
+  hasRestoredAutosave=true;
  }
+ updateHomeContinue();
 })()
 })();
 </script>
