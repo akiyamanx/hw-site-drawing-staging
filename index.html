@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>COCOMI現調図 v1.66</title>
+<title>COCOMI現調図 v1.67</title>
 <style>
 :root{
   --bg:#f6f7f9;--panel:#fff;--line:#2f3338;--muted:#5f6874;
@@ -434,7 +434,7 @@ button:focus-visible,summary:focus-visible,input:focus-visible,select:focus-visi
  .topActions{gap:4px}
 }
 
-/* ===== v1.66 ホーム画面（COCOMI WORKS） ===== */
+/* ===== v1.66 ホーム画面（COCOMI WORKS） / v1.67 起動オープニング ===== */
 .home-gate{display:none;position:fixed;top:var(--stg-banner-top,0px);right:0;bottom:0;left:0;z-index:3000;background:#e9eff1;align-items:center;justify-content:center;padding:24px 18px;overflow:auto;}
 body.home-pick .home-gate{display:flex;}
 #stagingBanner{position:fixed;top:0;left:0;right:0;z-index:4000;background:#c2410c;color:#fff;text-align:center;font:700 13px/1.5 system-ui,sans-serif;padding:6px 10px calc(6px + env(safe-area-inset-top,0px));}
@@ -472,7 +472,7 @@ body.home-pick .home-back-btn{display:none;}
 #homeContinue[hidden],#homeContinueSub[hidden]{display:none!important;}
 
 @media print{
-  #homeGate,.home-back-btn,#stagingBanner{display:none!important;}
+  #homeGate,.home-back-btn,#stagingBanner,#opening-overlay{display:none!important;}
   body.home-pick .appShell{display:grid!important;}
 }
 
@@ -494,11 +494,11 @@ const AppProfile = (() => {
     if (!staging || typeof document === "undefined") return;
     const title = document.title || "";
     if (title && title.indexOf("（お試し）") === -1) {
-      document.title = title.replace("COCOMI現調図", "COCOMI現調図（お試し）").replace(/\bv1\.66\b/, "v1.66-stg");
+      document.title = title.replace("COCOMI現調図", "COCOMI現調図（お試し）").replace(/\bv1\.67\b/, "v1.67-stg");
     }
     const h1 = document.querySelector(".brandBlock h1");
     if (h1 && h1.textContent.indexOf("（お試し）") === -1) {
-      h1.textContent = h1.textContent.replace("COCOMI現調図", "COCOMI現調図（お試し）").replace(/\bv1\.66\b/, "v1.66-stg");
+      h1.textContent = h1.textContent.replace("COCOMI現調図", "COCOMI現調図（お試し）").replace(/\bv1\.67\b/, "v1.67-stg");
     }
     const app = document.querySelector("#homeGate .mg-app");
     if (app && app.textContent.indexOf("（お試し）") === -1) {
@@ -523,6 +523,10 @@ const AppProfile = (() => {
   return profile;
 })();
 </script>
+<link rel="stylesheet" href="opening.css?v=1.67-stg">
+<script src="opening-scene.js?v=1.67-stg"></script>
+<script src="opening-audio.js?v=1.67-stg"></script>
+<script src="opening.js?v=1.67-stg"></script>
 </head>
 <body class="home-pick">
 <div id="homeGate" class="home-gate" role="dialog" aria-label="スタート">
@@ -551,7 +555,7 @@ const AppProfile = (() => {
 
 <div class="card topBar">
   <div class="brandBlock">
-    <h1>COCOMI現調図 v1.66</h1>
+    <h1>COCOMI現調図 v1.67</h1>
     <div class="note">Sペン/1本指＝作図・編集 ／ 2本指＝拡大縮小・図面移動 ／ 倍率表示をタップ＝倍率選択</div>
     <button type="button" class="home-back-btn" id="homeBackBtn">← ホーム</button>
   </div>
@@ -4650,6 +4654,21 @@ document.getElementById('extent').addEventListener('change',e=>{
 });
 document.getElementById('reset').addEventListener('click',()=>{extent=20;document.getElementById('extent').value='20';fitView();panMode=false;lockPickMode=false;cancelMode(false);demo();render();commitHistory();status.textContent='デモ状態に戻しました。HW・タンクなどのカテゴリボタンから種類を選べます。'});
 
+function beginOpeningThenHome(){
+  const reveal=()=>{ document.body.classList.remove('opening-play'); };
+  try{
+    if(window.CocomiOpening && window.CocomiOpening.isSupported()){
+      document.body.classList.add('opening-play');
+      const ctl=window.CocomiOpening.start({ onEnd: reveal });
+      if(ctl) return;
+    }
+  }catch(err){ console.warn('[Draw] オープニング開始失敗:', err); }
+  reveal();
+}
+if('serviceWorker' in navigator && location.protocol==='https:'){
+  navigator.serviceWorker.register('sw.js').catch(function(){});
+}
+beginOpeningThenHome();
 (async()=>{
  const restored=await initPersistence();
  if(!restored){
