@@ -1,0 +1,20 @@
+{
+  "id": "/hw-site-drawing-staging/",
+  "name": "COCOMI現調図（お試し）",
+  "short_name": "現調図(お試し)",
+  "description": "COCOMI WORKS シリーズの現場現調図アプリのお試し版（本番とは別のアプリ・別のデータ）",
+  "lang": "ja",
+  "dir": "ltr",
+  "start_url": "/hw-site-drawing-staging/",
+  "scope": "/hw-site-drawing-staging/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#e9eff1",
+  "theme_color": "#0a9396",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

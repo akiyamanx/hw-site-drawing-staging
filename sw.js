@@ -1,8 +1,10 @@
-// COCOMI現調図（お試し）のサービスワーカー v1.67-stg
+// COCOMI現調図（お試し）のサービスワーカー v1.68-stg
 // 本番(/hw-site-drawing/)とお試し版は同じオリジンなので、キャッシュ名を分ける。本番のキャッシュは触らない。
-// 認証付き通信と GET 以外はキャッシュしない。オープニング一式をオフラインでも使う。
+// 扱うのはこのフォルダ（登録 scope）の中の、同じオリジンの GET だけ。認証付き通信と GET 以外はキャッシュしない。
+// 画面はネット優先（毎回サーバーに確認）。届かないときだけ控えを使う。保存データには触らない。
 const IS_STAGING = /^\/hw-site-drawing-staging(\/|$)/.test((self.location && self.location.pathname) || '');
-const CACHE_NAME = IS_STAGING ? 'hwdraw-stg-v1.67-stg' : 'hwdraw-v1.67';
+const CACHE_NAME = IS_STAGING ? 'hwdraw-stg-v1.68-stg' : 'hwdraw-v1.68';
+const SCOPE_URL = new URL(self.registration ? self.registration.scope : './', self.location.href);
 function ownCache(name) {
   if (IS_STAGING) return name.indexOf('hwdraw-stg-') === 0;
   return name.indexOf('hwdraw-') === 0 && name.indexOf('hwdraw-stg-') !== 0;
@@ -10,11 +12,17 @@ function ownCache(name) {
 const ASSETS = [
   './',
   './index.html',
+  './manifest.webmanifest',
   './opening.css',
   './opening.js',
   './opening-scene.js',
   './opening-audio.js',
-  './sw.js'
+  './sw.js',
+  './icons/icon-192.png',
+  './icons/icon-512.png',
+  './icons/icon-maskable-192.png',
+  './icons/icon-maskable-512.png',
+  './icons/apple-touch-icon.png'
 ];
 
 function shouldHandle(request) {
@@ -22,7 +30,9 @@ function shouldHandle(request) {
   try {
     const url = new URL(request.url);
     if (request.headers && request.headers.get && request.headers.get('Authorization')) return false;
+    if (request.headers && request.headers.get && request.headers.get('range')) return false;
     if (url.origin !== self.location.origin) return false;
+    if (url.pathname.indexOf(SCOPE_URL.pathname) !== 0) return false;
     return true;
   } catch (e) { return false; }
 }

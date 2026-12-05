@@ -23,7 +23,7 @@ async function dismissOpening(page) {
 const failures = [];
 const check = (n, c, d) => { if (c) console.log("  OK  " + n); else { failures.push(n + (d ? " :: " + d : "")); console.log("  NG  " + n + (d ? " :: " + d : "")); } };
 
-const MIME = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".json": "application/json", ".png": "image/png", ".svg": "image/svg+xml" };
+const MIME = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".json": "application/json", ".webmanifest": "application/manifest+json", ".png": "image/png", ".svg": "image/svg+xml" };
 function startServer() {
   const server = http.createServer((req, res) => {
     const u = new URL(req.url, "http://127.0.0.1");
@@ -68,8 +68,10 @@ const FIC_PKG = {
   check("表示設定キーの元の名前 hwDrawingOnlyProjects は残している", src.includes("storageKey('hwDrawingOnlyProjects')") && src.includes('stgDraw:'));
   check("スキーマ HWGenchoDrawProject は変えていない", src.includes("schema:'HWGenchoDrawProject'"));
   check("autosave:current キーは変えていない", src.includes("key:'autosave:current'"));
-  check("HTMLの基本タイトルは COCOMI現調図 v1.67（お試しはプロファイルで付与）", src.includes("<title>COCOMI現調図 v1.67</title>"));
+  check("HTMLの基本タイトルは COCOMI現調図 v1.68（お試しはプロファイルで付与）", src.includes("<title>COCOMI現調図 v1.68</title>"));
   check("ホーム画面に COCOMI WORKS と新しく描くがある", src.includes("COCOMI WORKS") && src.includes("新しく描く") && src.includes("保存した図面を見る"));
+  check("ホームに「ホーム画面に追加」の案内がある", src.includes("ホーム画面に追加") && src.includes("id=\"homeInstallBtn\""));
+  check("manifest と apple-touch-icon を読んでいる", src.includes('href="manifest.webmanifest"') && src.includes('href="icons/apple-touch-icon.png"'));
   check("@media print でホームと橙帯を隠す", src.includes("#homeGate,.home-back-btn") && src.includes("#stagingBanner") && src.includes("@media print"));
 
   const server = await startServer();
@@ -97,7 +99,7 @@ const FIC_PKG = {
     lsKey: window.AppProfile && AppProfile.storageKey("hwDrawingOnlyProjects")
   }));
   check("起動時にホーム画面が出る", start.home && start.gate && start.shellHidden, JSON.stringify(start));
-  check("お試し版の見出しとタイトルに（お試し）がある", start.title.includes("COCOMI現調図（お試し）") && start.app === "COCOMI現調図（お試し）" && start.title.includes("v1.67-stg"), JSON.stringify({ title: start.title, app: start.app }));
+  check("お試し版の見出しとタイトルに（お試し）がある", start.title.includes("COCOMI現調図（お試し）") && start.app === "COCOMI現調図（お試し）" && start.title.includes("v1.68-stg"), JSON.stringify({ title: start.title, app: start.app }));
   check("シリーズ名 COCOMI WORKS", start.series.indexOf("COCOMI WORKS") === 0, start.series);
   check("橙帯「お試し版です（本番とは別のデータ）」が出る", start.banner === "お試し版です（本番とは別のデータ）", start.banner);
   check("お試し版のDBは HWGenchoDrawDB_stg", start.staging === true && start.dbName === "HWGenchoDrawDB_stg", JSON.stringify({ staging: start.staging, dbName: start.dbName }));
@@ -193,7 +195,7 @@ const FIC_PKG = {
     app: (document.querySelector(".mg-app") || {}).textContent
   }));
   check("本番パスでは元のDB名・接頭辞なし・橙帯なし", prod.staging === false && prod.dbName === "HWGenchoDrawDB" && prod.prefix === "" && prod.banner === false, JSON.stringify(prod));
-  check("本番パスではタイトルに「お試し」も -stg も付かない", prod.title === "COCOMI現調図 v1.67" && prod.app === "COCOMI現調図", JSON.stringify({ title: prod.title, app: prod.app }));
+  check("本番パスではタイトルに「お試し」も -stg も付かない", prod.title === "COCOMI現調図 v1.68" && prod.app === "COCOMI現調図", JSON.stringify({ title: prod.title, app: prod.app }));
   await p2.close();
 
   await browser.close();
