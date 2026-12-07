@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>COCOMI現調図 v1.68</title>
+<title>COCOMI現調図 v1.69</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0a9396">
 <meta name="mobile-web-app-capable" content="yes">
@@ -441,7 +441,7 @@ button:focus-visible,summary:focus-visible,input:focus-visible,select:focus-visi
  .topActions{gap:4px}
 }
 
-/* ===== v1.66 ホーム画面（COCOMI WORKS） / v1.67 起動オープニング / v1.68 インストール対応 ===== */
+/* ===== v1.66 ホーム画面（COCOMI WORKS） / v1.67 起動オープニング / v1.68 インストール対応 / v1.69 オープニングに音（タップしてはじめる） ===== */
 .home-gate{display:none;position:fixed;top:var(--stg-banner-top,0px);right:0;bottom:0;left:0;z-index:3000;background:#e9eff1;align-items:center;justify-content:center;padding:24px 18px;overflow:auto;}
 body.home-pick .home-gate{display:flex;}
 #stagingBanner{position:fixed;top:0;left:0;right:0;z-index:4000;background:#c2410c;color:#fff;text-align:center;font:700 13px/1.5 system-ui,sans-serif;padding:6px 10px calc(6px + env(safe-area-inset-top,0px));}
@@ -478,6 +478,7 @@ body.home-pick .home-back-btn{display:none;}
 #homeMenu .mg-btn{margin-top:0;}
 #homeContinue[hidden],#homeContinueSub[hidden]{display:none!important;}
 
+.home-sound{margin-top:14px;color:#0d3a44;}
 .home-install{margin-top:16px;padding-top:14px;border-top:1px solid #e2eaed;}
 .mg-install{display:block;width:100%;border:1.5px solid #0a9396;background:#fff;color:#067074;border-radius:14px;padding:12px 14px;font-size:15px;font-weight:800;font-family:inherit;cursor:pointer;min-height:44px;}
 .home-install .mg-note{margin-top:8px;text-align:left;}
@@ -507,11 +508,11 @@ const AppProfile = (() => {
     if (!staging || typeof document === "undefined") return;
     const title = document.title || "";
     if (title && title.indexOf("（お試し）") === -1) {
-      document.title = title.replace("COCOMI現調図", "COCOMI現調図（お試し）").replace(/\bv1\.68\b/, "v1.68-stg");
+      document.title = title.replace("COCOMI現調図", "COCOMI現調図（お試し）").replace(/\bv1\.69\b/, "v1.69-stg");
     }
     const h1 = document.querySelector(".brandBlock h1");
     if (h1 && h1.textContent.indexOf("（お試し）") === -1) {
-      h1.textContent = h1.textContent.replace("COCOMI現調図", "COCOMI現調図（お試し）").replace(/\bv1\.68\b/, "v1.68-stg");
+      h1.textContent = h1.textContent.replace("COCOMI現調図", "COCOMI現調図（お試し）").replace(/\bv1\.69\b/, "v1.69-stg");
     }
     const app = document.querySelector("#homeGate .mg-app");
     if (app && app.textContent.indexOf("（お試し）") === -1) {
@@ -536,10 +537,10 @@ const AppProfile = (() => {
   return profile;
 })();
 </script>
-<link rel="stylesheet" href="opening.css?v=1.68-stg">
-<script src="opening-scene.js?v=1.68-stg"></script>
-<script src="opening-audio.js?v=1.68-stg"></script>
-<script src="opening.js?v=1.68-stg"></script>
+<link rel="stylesheet" href="opening.css?v=1.69-stg">
+<script src="opening-scene.js?v=1.69-stg"></script>
+<script src="opening-audio.js?v=1.69-stg"></script>
+<script src="opening.js?v=1.69-stg"></script>
 </head>
 <body class="home-pick">
 <div id="homeGate" class="home-gate" role="dialog" aria-label="スタート">
@@ -562,6 +563,7 @@ const AppProfile = (() => {
       <div id="homeSavedList" class="savedProjectList"></div>
     </div>
     <p class="mg-note">図面はこの端末の中に、今までと同じ場所へ保存されます。ページのアドレスも同じです。</p>
+    <div id="homeSound" class="home-sound" data-opening-settings="hwdraw"></div>
     <div id="homeInstall" class="home-install">
       <button type="button" class="mg-install" id="homeInstallBtn">ホーム画面に追加</button>
       <p class="mg-note">このアプリをスマホのホーム画面に置いて、次からすぐ開けます。</p>
@@ -577,7 +579,7 @@ const AppProfile = (() => {
 
 <div class="card topBar">
   <div class="brandBlock">
-    <h1>COCOMI現調図 v1.68</h1>
+    <h1>COCOMI現調図 v1.69</h1>
     <div class="note">Sペン/1本指＝作図・編集 ／ 2本指＝拡大縮小・図面移動 ／ 倍率表示をタップ＝倍率選択</div>
     <button type="button" class="home-back-btn" id="homeBackBtn">← ホーム</button>
   </div>
@@ -4681,7 +4683,7 @@ function beginOpeningThenHome(){
   try{
     if(window.CocomiOpening && window.CocomiOpening.isSupported()){
       document.body.classList.add('opening-play');
-      const ctl=window.CocomiOpening.start({ onEnd: reveal });
+      const ctl=window.CocomiOpening.start({ onEnd: reveal, soundKey: window.CocomiOpening.keyFor('hwdraw') });
       if(ctl) return;
     }
   }catch(err){ console.warn('[Draw] オープニング開始失敗:', err); }

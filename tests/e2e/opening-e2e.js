@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// お試し版の起動オープニング。スキップでホームへ。図面は架空データのみ。
+// お試し版の起動オープニング（v1.69: はじめの画面→タップ→ホームへ）。音まわりの確認は opening-sound-e2e.js。図面は架空データのみ。
 "use strict";
 const puppeteer = require("puppeteer-core");
 const http = require("http");
@@ -36,10 +36,10 @@ function startServer() {
   const files = ["opening.js", "opening-scene.js", "opening-audio.js", "opening.css", "sw.js"];
   for (const f of files) check("ファイルがある: " + f, fs.existsSync(path.join(ROOT, f)));
   const joined = files.map((f) => fs.readFileSync(path.join(ROOT, f), "utf8")).join("\n");
-  check("オープニング一式に CDN / http URL が無い", !/https?:\/\//.test(joined));
+  check("オープニング一式に CDN / 外部 URL が無い（SVG の名前空間だけ除く）", !/https?:\/\//.test(joined.split("http://www.w3.org/2000/svg").join("")));
   check("映像は Canvas 2D（getContext('2d')）", fs.readFileSync(path.join(ROOT, "opening-scene.js"), "utf8").includes("getContext('2d')"));
   const sw = fs.readFileSync(path.join(ROOT, "sw.js"), "utf8");
-  check("SW キャッシュ名はお試し版用 hwdraw-stg-v1.68-stg", sw.includes("hwdraw-stg-v1.68-stg") && sw.includes("ownCache"));
+  check("SW キャッシュ名はお試し版用 hwdraw-stg-v1.69-stg", sw.includes("hwdraw-stg-v1.69-stg") && sw.includes("ownCache"));
   for (const f of ["./opening.js", "./opening-scene.js", "./opening-audio.js", "./opening.css", "./index.html"]) {
     check("SW ASSETS に " + f, sw.includes("'" + f + "'") || sw.includes('"' + f + '"'));
   }
@@ -50,7 +50,7 @@ function startServer() {
     const c = html.indexOf("opening.js");
     return a > 0 && a < b && b < c;
   })());
-  check("起動フックとタップでスキップ案内がある", html.includes("beginOpeningThenHome") && fs.readFileSync(path.join(ROOT, "opening.js"), "utf8").includes("タップでスキップ"));
+  check("起動フックと、はじめの画面（タップしてはじめる）がある", html.includes("beginOpeningThenHome") && fs.readFileSync(path.join(ROOT, "opening.js"), "utf8").includes("タップしてはじめる") && html.includes("keyFor('hwdraw')"));
   check("保存先のキーとDB名は変えていない", html.includes('staging ? "HWGenchoDrawDB_stg" : "HWGenchoDrawDB"') && html.includes("indexedDB.open(AppProfile.dbName,1)") && html.includes("key:'autosave:current'"));
 
   const server = await startServer();
@@ -60,19 +60,17 @@ function startServer() {
   page.on("pageerror", (e) => failures.push("pageerror " + e));
   await page.setViewport({ width: 412, height: 915, deviceScaleFactor: 1 });
   await page.goto("http://127.0.0.1:" + PORT + STG + "/", { waitUntil: "domcontentloaded" });
-  await page.waitForSelector("#opening-overlay", { timeout: 10000 });
-  const mid = await page.evaluate(() => {
-    const hint = (document.getElementById("op-skip-hint") || {}).textContent;
-    const overlay = !!document.getElementById("opening-overlay");
-    const homeUnder = document.body.classList.contains("home-pick");
-    const db = window.AppProfile && AppProfile.dbName;
-    if (window.__drawOpening && window.__drawOpening.seek) window.__drawOpening.seek(8);
-    return { hint, overlay, homeUnder, db, hasCtl: !!(window.__drawOpening) };
-  });
-  check("起動するとオープニングが出て「タップでスキップ」がある", mid.overlay && mid.hint === "タップでスキップ", JSON.stringify(mid));
-  check("オープニング中もホームの土台と stg DB 名はそのまま", mid.homeUnder && mid.db === "HWGenchoDrawDB_stg", JSON.stringify({ homeUnder: mid.homeUnder, db: mid.db }));
-
-  await page.click("#opening-overlay");
+  await page.waitForSelector("#op-start", { timeout: 10000 });
+  const mid = await page.evaluate(() => ({
+    label: (document.getElementById("op-start-label") || {}).textContent,
+    homeUnder: document.body.classList.contains("home-pick"),
+    db: window.AppProfile && AppProfile.dbName
+  }));
+  check("起動するとはじめの画面（タップしてはじめる）が出る", (mid.label || "").includes("タップしてはじめる"), JSON.stringify(mid));
+  check("はじめの画面の間もホームの土台と stg DB 名はそのまま", mid.homeUnder && mid.db === "HWGenchoDrawDB_stg", JSON.stringify(mid));
+  await page.click("#op-alt");
+  await page.waitForFunction(() => document.getElementById("opening-overlay").classList.contains("op-playing"), { timeout: 4000 });
+  await page.click("#op-skip");
   await page.waitForFunction(() => !document.getElementById("opening-overlay"), { timeout: 8000 });
   const after = await page.evaluate(() => ({
     overlay: !!document.getElementById("opening-overlay"),
@@ -92,8 +90,8 @@ function startServer() {
   await p2.emulateMediaFeatures([{ name: "prefers-reduced-motion", value: "reduce" }]);
   await p2.setViewport({ width: 412, height: 915, deviceScaleFactor: 1 });
   await p2.goto("http://127.0.0.1:" + PORT + STG + "/", { waitUntil: "domcontentloaded" });
-  await p2.waitForSelector("#opening-overlay", { timeout: 10000 });
-  await p2.click("#opening-overlay");
+  await p2.waitForSelector("#op-start", { timeout: 10000 });
+  await p2.click("#op-alt");
   await p2.waitForFunction(() => !document.getElementById("opening-overlay") && document.body.classList.contains("home-pick"), { timeout: 8000 });
   check("prefers-reduced-motion でもスキップでホームに着く", await p2.evaluate(() => !document.getElementById("opening-overlay") && document.body.classList.contains("home-pick")));
   await p2.close();
