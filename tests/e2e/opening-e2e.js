@@ -39,7 +39,7 @@ function startServer() {
   check("オープニング一式に CDN / 外部 URL が無い（SVG の名前空間だけ除く）", !/https?:\/\//.test(joined.split("http://www.w3.org/2000/svg").join("")));
   check("映像は Canvas 2D（getContext('2d')）", fs.readFileSync(path.join(ROOT, "opening-scene.js"), "utf8").includes("getContext('2d')"));
   const sw = fs.readFileSync(path.join(ROOT, "sw.js"), "utf8");
-  check("SW キャッシュ名はお試し版用 hwdraw-stg-v1.71-stg", sw.includes("hwdraw-stg-v1.71-stg") && sw.includes("ownCache"));
+  check("SW キャッシュ名はお試し版用 hwdraw-stg-v1.72-stg", sw.includes("hwdraw-stg-v1.72-stg") && sw.includes("ownCache"));
   for (const f of ["./opening.js", "./opening-scene.js", "./opening-audio.js", "./opening.css", "./index.html"]) {
     check("SW ASSETS に " + f, sw.includes("'" + f + "'") || sw.includes('"' + f + '"'));
   }

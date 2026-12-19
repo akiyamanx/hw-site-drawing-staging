@@ -1,0 +1,118 @@
+/* Private Drive sync for the field drawing pilot. No token or customer workbook is persisted by this module. */
+const HWDriveSync=(()=>{
+ const host='https://www.googleapis.com', marker='hw-field-draft-stg-1';
+ const driveScope='https://www.googleapis.com/auth/drive.appdata', scope='openid email '+driveScope;
+ const maxBytes=10*1024*1024, maxFiles=150, enc=new TextEncoder();
+ const clientOK=v=>/^\d{6,}-[a-z0-9_-]{8,}\.apps\.googleusercontent\.com$/i.test(v);
+ const idOK=v=>typeof v==='string'&&/^[A-Za-z0-9_-]{1,180}$/.test(v);
+ const hashOK=v=>typeof v==='string'&&/^[a-f0-9]{64}$/.test(v);
+ const imageOK=s=>!s||(/^data:image\/(?:png|jpeg|webp|gif);base64,[A-Za-z0-9+/]+=*$/i.test(s));
+ const fields='id,name,createdTime,size,appProperties';
+ const hash=async s=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',enc.encode(s))),n=>n.toString(16).padStart(2,'0')).join('');
+ const query=(p)=>new URLSearchParams(p).toString();
+ const authError=()=>Object.assign(Error('Googleとの接続が切れました。もう一度つないでください。'),{needsLogin:true});
+ let loader;
+ function prepare(){
+  if(window.google?.accounts?.oauth2)return Promise.resolve();
+  if(!loader)loader=new Promise((resolve,reject)=>{
+   const el=document.createElement('script');el.src='https://accounts.google.com/gsi/client';el.async=true;el.referrerPolicy='origin';
+   const done=setTimeout(()=>{el.remove();reject(Error('Googleの接続画面を読み込めませんでした。'));},12000);
+   el.onload=()=>{clearTimeout(done);window.google?.accounts?.oauth2?resolve():reject(Error('Googleの接続画面を読み込めませんでした。'))};
+   el.onerror=()=>{clearTimeout(done);el.remove();reject(Error('Googleの接続画面を読み込めませんでした。'))};
+   document.head.append(el);
+  }).catch(e=>{loader=null;throw e});
+  return loader;
+ }
+ function authorize(client){
+  if(!clientOK(client))return Promise.reject(Error('現調図専用のGoogleクライアントIDを入力してください。'));
+  const gis=window.google?.accounts?.oauth2;
+  if(!gis)return Promise.reject(Error('接続画面を準備中です。少し待って押してください。'));
+  return new Promise((resolve,reject)=>{
+   const fail=()=>reject(Error('Googleに接続できませんでした。アカウント選択と権限を確認してください。'));
+   const ctl=gis.initTokenClient({client_id:client,scope,include_granted_scopes:false,callback:async result=>{
+    if(result.error||!result.access_token||!gis.hasGrantedAllScopes(result,driveScope)){fail();return}
+    const cfg={token:result.access_token,until:Date.now()+(Number(result.expires_in)||3600)*1000-30000};
+    try{
+     const profile=await request(cfg,'https://openidconnect.googleapis.com/v1/userinfo');
+     if(typeof profile.email!=='string'||!profile.email_verified)throw Error('Googleアカウントを特定できませんでした。');
+     resolve({...cfg,email:profile.email});
+    }catch(e){reject(e)}
+   },error_callback:fail});
+   ctl.requestAccessToken({prompt:'select_account'});
+  });
+ }
+ async function call(config,url,options){
+  if(!config?.token||Date.now()>=config.until)throw authError();
+  const headers=new Headers(options?.headers||{});headers.set('Authorization','Bearer '+config.token);
+  let response;
+  try{response=await fetch(url,{...options,headers,credentials:'omit',referrerPolicy:'no-referrer',cache:'no-store',redirect:'error'});}
+  catch(e){throw Error('Driveに接続できません。端末の下書きはそのままです。');}
+  if(response.status===401)throw authError();
+  if(response.status===403)throw Error('Driveへのアクセスが許可されていません。Googleの接続設定を確認してください。');
+  if(!response.ok)throw Error('Driveで処理できませんでした（'+response.status+'）。端末の下書きはそのままです。');
+  return response;
+ }
+ async function request(config,url,options){return (await call(config,url,options)).json()}
+ function validFile(f){
+  const a=f?.appProperties;
+  return idOK(f?.id)&&a?.layout===marker&&hashOK(a?.project)&&hashOK(a?.digest)&&typeof a?.label==='string'&&Number(f.size)>0&&Number(f.size)<=maxBytes;
+ }
+ function trimLabel(s){
+  let o='';for(const c of String(s||'無題の現場').replace(/[\u0000-\u001f\u007f]/g,' ')){if(enc.encode(o+c).length>84)break;o+=c;}return o||'無題の現場';
+ }
+ async function list(config){
+  const files=[];let pageToken, hasMore=false;const seen=new Set();
+  do{
+   const p={spaces:'appDataFolder',q:"trashed = false and appProperties has { key='layout' and value='"+marker+"' }",orderBy:'createdTime desc',pageSize:'100',fields:'nextPageToken,files('+fields+')'};
+   if(pageToken)p.pageToken=pageToken;
+   const data=await request(config,host+'/drive/v3/files?'+query(p));
+   if(!Array.isArray(data.files))throw Error('Driveの一覧を確認できませんでした。');
+   files.push(...data.files.filter(validFile));
+   pageToken=data.nextPageToken;
+   if(pageToken&&seen.has(pageToken))throw Error('Driveの一覧が重複しています。');
+   if(pageToken)seen.add(pageToken);hasMore=!!pageToken||files.length>maxFiles;
+  }while(pageToken&&files.length<maxFiles&&seen.size<4);
+  return {files:files.slice(0,maxFiles),atLimit:hasMore||files.length>=maxFiles};
+ }
+ function scrub(pkg){
+  const copy=JSON.parse(JSON.stringify(pkg));
+  if(!copy?.drawing||!Array.isArray(copy.drawing.objects)||!copy.meta?.id)throw Error('保存できる下書きがありません。');
+  if(copy.drawing.objects.some(x=>!imageOK(x.img))||!imageOK(copy.drawing.sketch?.src))throw Error('同期できる図面画像はPNG・JPEG・WebP・GIFです。別形式の写真は書き直す前にバックアップしてください。');
+  if(copy.meta.hwSurvey06){
+   const f=copy.meta.hwSurvey06;
+   if(Array.isArray(f)||typeof f!=='object'||Object.entries(f).length>80||Object.entries(f).some(([k,v])=>!/^[A-Z]{1,2}\d{1,2}$/.test(k)||typeof v!=='string'||v.length>150))throw Error('調査票に未対応のデータがあります。');
+  }
+  copy.status='draft';delete copy.savedAt;delete copy.meta.lastExplicitSave;
+  copy.drawing.projectMeta=copy.meta;
+  return copy;
+ }
+ async function prepareDraft(pkg){
+  const clean=scrub(pkg), body=JSON.stringify(clean);
+  if(enc.encode(body).length>maxBytes)throw Error('この下書きは10MBを超えます。写真を減らすか、端末間でバックアップを受け渡してください。');
+  const project=await hash(String(clean.meta.id)),digest=await hash(body);
+  return{body,project,digest,label:trimLabel(clean.meta.name)};
+ }
+ async function add(config,draft){
+  const boundary='hw_'+crypto.randomUUID();
+  const metadata={name:'hw-field-draft.json',parents:['appDataFolder'],mimeType:'application/json',appProperties:{layout:marker,project:draft.project,digest:draft.digest,label:draft.label}};
+  const body=new Blob(['--'+boundary+'\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n'+JSON.stringify(metadata)+'\r\n--'+boundary+'\r\nContent-Type: application/json\r\n\r\n',draft.body,'\r\n--'+boundary+'--\r\n']);
+  return request(config,host+'/upload/drive/v3/files?'+query({uploadType:'multipart',fields}),{method:'POST',headers:{'Content-Type':'multipart/related; boundary='+boundary},body});
+ }
+ async function get(config,file){
+  if(!validFile(file))throw Error('この控えは開けません。');
+  const res=await call(config,host+'/drive/v3/files/'+encodeURIComponent(file.id)+'?alt=media');
+  if(Number(res.headers.get('Content-Length'))>maxBytes||!res.body)throw Error('Driveの控えが大きすぎます。');
+  const reader=res.body.getReader(), decoder=new TextDecoder('utf-8',{fatal:true}), parts=[];
+  let len=0;
+  try{while(true){const x=await reader.read();if(x.done)break;len+=x.value.length;
+   if(len>maxBytes)throw Error('Driveの控えが大きすぎます。');parts.push(decoder.decode(x.value,{stream:true}));}
+   parts.push(decoder.decode());
+  }catch(e){await reader.cancel().catch(()=>{});throw e}
+  const raw=parts.join('');
+  if(await hash(raw)!==file.appProperties.digest)throw Error('Driveの控えが一致しないため、現在の図面は変更しませんでした。');
+  const pkg=scrub(JSON.parse(raw));
+  if(await hash(String(pkg.meta.id))!==file.appProperties.project)throw Error('図面の識別情報が一致しません。');
+  return pkg;
+ }
+ return{prepare,authorize,clientOK,list,prepareDraft,add,get};
+})();
