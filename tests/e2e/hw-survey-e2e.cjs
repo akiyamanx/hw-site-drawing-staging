@@ -26,7 +26,7 @@ if(!master)throw Error('Set HW_SURVEY_MASTER to a private Rev.20260418 template 
  await p.locator('#survey_N20').fill('0');
  await p.locator('#surveyTemplate').setInputFiles(master);
  await p.waitForFunction(()=>!document.querySelector('#surveyExport').disabled);
- await p.getByRole('button',{name:'見本を見る'}).click();
+ await p.getByRole('button',{name:'記入例（文字）'}).click();
  assert.match(await p.locator('#surveyExample').innerText(),/閲覧のみ/);
  console.log('example');
  assert.equal(await p.locator('#survey_N19').inputValue(),'12.6');

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>COCOMI現調図 v1.70</title>
+<title>COCOMI現調図 v1.71</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0a9396">
 <meta name="mobile-web-app-capable" content="yes">
@@ -508,11 +508,11 @@ const AppProfile = (() => {
     if (!staging || typeof document === "undefined") return;
     const title = document.title || "";
     if (title && title.indexOf("（お試し）") === -1) {
-      document.title = title.replace("COCOMI現調図", "COCOMI現調図（お試し）").replace(/\bv1\.70\b/, "v1.70-stg");
+      document.title = title.replace("COCOMI現調図", "COCOMI現調図（お試し）").replace(/\bv1\.71\b/, "v1.71-stg");
     }
     const h1 = document.querySelector(".brandBlock h1");
     if (h1 && h1.textContent.indexOf("（お試し）") === -1) {
-      h1.textContent = h1.textContent.replace("COCOMI現調図", "COCOMI現調図（お試し）").replace(/\bv1\.70\b/, "v1.70-stg");
+      h1.textContent = h1.textContent.replace("COCOMI現調図", "COCOMI現調図（お試し）").replace(/\bv1\.71\b/, "v1.71-stg");
     }
     const app = document.querySelector("#homeGate .mg-app");
     if (app && app.textContent.indexOf("（お試し）") === -1) {
@@ -579,7 +579,7 @@ const AppProfile = (() => {
 
 <div class="card topBar">
   <div class="brandBlock">
-    <h1>COCOMI現調図 v1.70</h1>
+    <h1>COCOMI現調図 v1.71</h1>
     <div class="note">Sペン/1本指＝作図・編集 ／ 2本指＝拡大縮小・図面移動 ／ 倍率表示をタップ＝倍率選択</div>
     <button type="button" class="home-back-btn" id="homeBackBtn">← ホーム</button>
   </div>
@@ -1124,13 +1124,31 @@ https://github.com/nodeca/pako/blob/main/LICENSE
  <p>調査票の記入内容はこの図面の下書きと一緒に保存されます。未測定は空欄、測定値のゼロは「0」で入力します。</p>
  <div class="survey-actions">
   <button id="surveyChoose" type="button">⑥ Excel原本を選ぶ</button>
-  <button id="surveyShowExample" type="button" aria-expanded="false" aria-controls="surveyExample" disabled>見本を見る</button>
+  <button id="surveyShowLayout" type="button">書式の見本を見る</button>
+  <button id="surveyShowExample" type="button" aria-expanded="false" aria-controls="surveyExample" disabled>記入例（文字）</button>
   <input id="surveyTemplate" type="file" accept=".xlsx" hidden>
  </div>
  <section id="surveyExample" tabindex="-1" hidden></section>
  <div id="surveyFields"></div>
  <div class="survey-foot"><p id="surveyStatus" role="status">この試験では Rev.20260418 の原本を使います。Excelはアップロードしません。</p>
  <button id="surveyExport" type="button" disabled>図面＋調査票をExcelに出力（試験）</button></div>
+</dialog>
+<dialog id="surveyLayout" aria-labelledby="surveyLayoutTitle">
+ <header class="survey-head">
+  <h2 id="surveyLayoutTitle">原本の書式見本</h2>
+  <button id="surveyLayoutClose" type="button">閉じる</button>
+ </header>
+ <div class="survey-actions">
+  <button id="surveyLayoutChoose" type="button">見本画像を選ぶ</button>
+  <input id="surveyLayoutFile" type="file" accept="image/png,image/jpeg" hidden>
+  <button id="surveyLayoutLess" type="button" aria-label="見本を縮小" disabled>−</button>
+  <output id="surveyLayoutZoom">100%</output>
+  <button id="surveyLayoutMore" type="button" aria-label="見本を拡大" disabled>＋</button>
+ </div>
+ <p id="surveyLayoutStatus" role="status"></p>
+ <div id="surveyLayoutPaper" hidden>
+  <img id="surveyLayoutImage" alt="HW現地調査票の見本タブの原本レイアウト">
+ </div>
 </dialog>
 <style>
 #openSurvey[hidden],#surveyExample[hidden]{display:none}
@@ -1151,6 +1169,15 @@ https://github.com/nodeca/pako/blob/main/LICENSE
 #surveyExample dt{font-weight:650}
 #surveyExample dd{margin:0 0 .5em;overflow-wrap:anywhere}
 .survey-foot{border-top:1px solid #bdc9d3;padding-top:6px}
+#surveyLayout{box-sizing:border-box;width:min(1050px,calc(100vw - 16px));max-height:94dvh;padding:12px;background:#fff;color:#162431;border:1px solid #9daab5;border-radius:12px}
+#surveyLayout::backdrop{background:#071b30bb}
+#surveyLayout button{min-height:42px;min-width:42px;white-space:normal}
+#surveyLayout button:disabled{opacity:.55}
+#surveyLayout .survey-head{margin-bottom:8px}
+#surveyLayoutStatus{margin:8px 0}
+#surveyLayoutPaper{max-height:68dvh;overflow:auto;overscroll-behavior:contain;border:1px solid #bdc9d3;border-radius:4px}
+#surveyLayoutImage{display:block;height:auto;width:100%;max-width:none}
+#surveyLayoutPaper[hidden]{display:none}
 </style>
 <script>
 // Package patcher: preserves template ZIP payload bytes in a clean archive.
@@ -4664,6 +4691,66 @@ const surveyBtn=document.getElementById('openSurvey'), surveyDialog=document.get
 if(AppProfile.staging){
  surveyBtn.hidden=false;
  const $=id=>document.getElementById(id);
+ // Store a reference image separately from all drafts. This record is loaded only on this device.
+ const layout=$('surveyLayout'), paper=$('surveyLayoutPaper'), layoutImage=$('surveyLayoutImage');
+ const layoutFile=$('surveyLayoutFile'), layoutStatus=$('surveyLayoutStatus');
+ const layoutChoose=$('surveyLayoutChoose'), less=$('surveyLayoutLess'), more=$('surveyLayoutMore');
+ const layoutKey='survey:reference-layout';
+ let layoutUrl='', layoutScale=1, openingLayout=0, savingLayout=false;
+ function layoutSize(n){
+  layoutScale=Math.max(1,Math.min(4,n));
+  layoutImage.style.width=(100*layoutScale)+'%';
+  $('surveyLayoutZoom').value=(100*layoutScale)+'%';
+  less.disabled=!layoutUrl||layoutScale<=1;more.disabled=!layoutUrl||layoutScale>=4;
+ }
+ function showLayoutImage(blob){
+  if(layoutUrl)URL.revokeObjectURL(layoutUrl);
+  layoutUrl=blob?URL.createObjectURL(blob):'';
+  if(layoutUrl)layoutImage.src=layoutUrl;
+  else layoutImage.removeAttribute('src');
+  paper.hidden=!layoutUrl;
+  layoutChoose.textContent=layoutUrl?'見本画像を選び直す':'見本画像を選ぶ';
+  paper.scrollTop=0;paper.scrollLeft=0;layoutSize(1);
+ }
+ $('surveyShowLayout').addEventListener('click',async()=>{
+  const turn=++openingLayout;
+  showLayoutImage(null);layoutChoose.disabled=true;
+  layoutStatus.textContent='この端末の見本を確認しています…';layout.showModal();
+  try{
+   const entry=await dbGet(layoutKey);
+   if(turn!==openingLayout||!layout.open)return;
+   const blob=entry?.blob instanceof Blob?entry.blob:null;
+   showLayoutImage(blob);
+   layoutStatus.textContent=blob?'「＋」で拡大し、指で上下左右に動かせます。提出用Excelには入りません。':'初回だけ、保存した見本のPNGまたはJPEGを選んでください。次回からこのボタンで開けます。';
+  }catch(e){if(turn===openingLayout)layoutStatus.textContent='端末の保存先を開けません。画像を選んで、この回だけ表示できます。'}
+  finally{if(turn===openingLayout)layoutChoose.disabled=false}
+ });
+ $('surveyLayoutClose').addEventListener('click',()=>layout.close());
+ layout.addEventListener('close',()=>{if(!layout.open){openingLayout++;showLayoutImage(null)}});
+ layoutChoose.addEventListener('click',()=>layoutFile.click());
+ less.addEventListener('click',()=>layoutSize(layoutScale-.5));
+ more.addEventListener('click',()=>layoutSize(layoutScale+.5));
+ layoutFile.addEventListener('change',async()=>{
+  const f=layoutFile.files?.[0], turn=openingLayout;layoutFile.value='';
+  if(!f||savingLayout)return;
+  savingLayout=true;layoutChoose.disabled=true;
+  try{
+   if(f.size>8*1024*1024)throw Error('8MB以下のPNGまたはJPEGを選んでください。');
+   const h=new Uint8Array(await f.slice(0,8).arrayBuffer());
+   const mime=[137,80,78,71,13,10,26,10].every((n,i)=>h[i]===n)?'image/png':h[0]===255&&h[1]===216&&h[2]===255?'image/jpeg':'';
+   if(!mime)throw Error('ExcelやPDFではなく、見本のPNGまたはJPEGを選んでください。');
+   const blob=new Blob([f],{type:mime}), bitmap=await createImageBitmap(blob);
+   const dims=bitmap.width*bitmap.height;bitmap.close();
+   if(!dims||dims>20000000)throw Error('この画像は大きすぎます。縮小して選び直してください。');
+   if(turn!==openingLayout||!layout.open)return;
+   showLayoutImage(blob);
+   try{
+    await dbPut({key:layoutKey,kind:'surveyReference',blob});
+    if(turn===openingLayout)layoutStatus.textContent='この端末に保存しました。「＋」で拡大できます。';
+   }catch(e){if(turn===openingLayout)layoutStatus.textContent='画像は見られますが、端末に保存できませんでした。'}
+  }catch(e){if(turn===openingLayout)layoutStatus.textContent=e.message||'画像を開けませんでした。'}
+  finally{savingLayout=false;layoutChoose.disabled=false}
+ });
  const form=$('surveyFields'), info=$('surveyStatus'), example=$('surveyExample'), submit=$('surveyExport'), fileInput=$('surveyTemplate');
  let master=null, selection=0, busy=false;
  const inputs=new Map();
