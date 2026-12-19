@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// COCOMI現調図（お試し版 v1.69-stg） の起動オープニング（音あり）の確認。Chrome で動かす（puppeteer-core。NODE_PATH と CHROME を指定）。
+// COCOMI現調図（お試し版 v1.70-stg） の起動オープニング（音あり）の確認。Chrome で動かす（puppeteer-core。NODE_PATH と CHROME を指定）。
 // はじめの画面 → タップで AudioContext が running → アプリに着く／音なし／スキップ／せっていの切替・もう一度見る／動きを減らす／コンソールエラーなし。
 // 使うデータはすべて架空・新しいブラウザの中だけ。お試し版のパスで動かすので、保存の名前は本番と混ざらない。
 "use strict";
@@ -8,7 +8,7 @@ const http = require("http");
 const fs = require("fs");
 const path = require("path");
 const CFG = {
-  port: 8795, prefix: "/hw-site-drawing-staging", index: "index.html", swName: "hwdraw-stg-v1.69-stg", soundKey: "hwdraw.opening.sound_stg",
+  port: 8795, prefix: "/hw-site-drawing-staging", index: "index.html", swName: "hwdraw-stg-v1.70-stg", soundKey: "hwdraw.opening.sound_stg",
   reached: () => document.body.classList.contains("home-pick") && !document.getElementById("opening-overlay") && !!document.getElementById("homeNew"),
   openSettings: async (page) => { /* ホーム画面にせっていの1枚がある */ await page.waitForSelector("#homeSound", { timeout: 8000 }); }
 };
