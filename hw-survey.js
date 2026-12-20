@@ -108,11 +108,37 @@ const HWSurvey=(()=>{
   if(edits.size)throw Error('原本のセルを安全に更新できません。');
   xml(result);return result;
  }
- function imageXml(id,ref){
-  // Center an undistorted square inside Q8:AB48; keep the frame edges visible.
-  const p=9525, side=1100*p, x=36*p, y=14*p;
+ function planPlacement(doc){
+  // Estimate the April form's cell geometry in screen pixels. Use a conservative
+  // 6px digit width to keep the square within the frame even in mobile viewers.
+  const format=el(doc,'sheetFormatPr')[0], cols=el(doc,'col'), rows=new Map(el(doc,'row').map(r=>[+a(r,'r'),r]));
+  const widths=Array.from({length:12},(_,i)=>{
+   const col=cols.find(c=>+a(c,'min')<=17+i&&+a(c,'max')>=17+i);
+   const width=Number(a(col,'width')||a(format,'defaultColWidth'));
+   if(a(col,'hidden')==='1'||!(width>0))throw Error('図面枠の列幅を確認してください。');
+   return width;
+  });
+  const heights=Array.from({length:41},(_,i)=>{
+   const row=rows.get(8+i), pt=Number(a(row,'ht')||a(format,'defaultRowHeight'));
+   if(a(row,'hidden')==='1'||!(pt>0))throw Error('図面枠の行高さを確認してください。');
+   return pt*96/72;
+  });
+  const sum=items=>items.reduce((v,n)=>v+n,0), nominal=widths.map(w=>Math.floor(w*7)), narrow=widths.map(w=>Math.floor(w*6));
+  const width=sum(nominal), minWidth=sum(narrow), height=sum(heights), margin=18;
+  const side=Math.floor(Math.min(minWidth,height)*0.85);
+  if(side<100)throw Error('図面を収める領域が不足しています。');
+  const x=Math.min((width-side)/2,minWidth-side-margin), y=(height-side)/2;
+  const locate=(pixels,sizes,start)=>{
+   let i=0;while(i<sizes.length-1&&pixels>=sizes[i])pixels-=sizes[i++];
+   return {index:start+i,off:Math.round(pixels*9525)};
+  };
+  const col=locate(x,narrow,16),row=locate(y,heights,7);
+  return {col,row,side:side*9525};
+ }
+ function imageXml(id,ref,doc){
+  const {col,row,side}=planPlacement(doc);
   return '<xdr:oneCellAnchor xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'+
-   '<xdr:from><xdr:col>16</xdr:col><xdr:colOff>'+x+'</xdr:colOff><xdr:row>8</xdr:row><xdr:rowOff>'+y+'</xdr:rowOff></xdr:from>'+
+   '<xdr:from><xdr:col>'+col.index+'</xdr:col><xdr:colOff>'+col.off+'</xdr:colOff><xdr:row>'+row.index+'</xdr:row><xdr:rowOff>'+row.off+'</xdr:rowOff></xdr:from>'+
    '<xdr:ext cx="'+side+'" cy="'+side+'"/><xdr:pic><xdr:nvPicPr><xdr:cNvPr id="'+id+'" name="現地設置図"/><xdr:cNvPicPr><a:picLocks noChangeAspect="1"/></xdr:cNvPicPr></xdr:nvPicPr>'+
    '<xdr:blipFill><a:blip r:embed="'+ref+'"/><a:stretch><a:fillRect/></a:stretch></xdr:blipFill>'+
    '<xdr:spPr><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></xdr:spPr></xdr:pic><xdr:clientData/></xdr:oneCellAnchor>';
@@ -145,7 +171,7 @@ const HWSurvey=(()=>{
   if(!/\bactiveTab="/.test(view))throw Error('原本の表示設定が一致しません。');
   let outSheet=sheet.replace(/<sheetView\b([^>]*?)(\/?>)/,(all,attrs,close)=>'<sheetView'+attrs.replace(/\s+tabSelected="[^"]*"/,'')+' tabSelected="1"'+close);
   const first=w.first.raw.replace(/<sheetView\b([^>]*?)(\/?>)/,(all,attrs,close)=>'<sheetView'+attrs.replace(/\s+tabSelected="[^"]*"/,'')+close);
-  const changes=new Map([[w.last.path,outSheet],[dr,append(raw,'</xdr:wsDr>',imageXml(id,ref))],
+  const changes=new Map([[w.last.path,outSheet],[dr,append(raw,'</xdr:wsDr>',imageXml(id,ref,w.last.doc))],
    [rel,append(relRaw,'</Relationships>','<Relationship Id="'+ref+'" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="../media/'+name+'"/>')],
    ['xl/media/'+name,png]]);
   if(first!==w.first.raw)changes.set(w.first.path,first);
