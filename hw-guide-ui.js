@@ -4,7 +4,7 @@ function installHWGuide({getMeta,save,queueSave,readRef,writeRef,openSurvey,hasD
   const body=$('guideBody'), title=$('guideStepTitle'), notice=$('guideReferenceStatus'), saved=$('guideSaveStatus');
   const progress=$('guideProgress'), counter=$('guideCount'), pending=$('guidePending'), nav=$('guideNav');
   const source=$('guideFile'), next=$('guideNext'), prev=$('guidePrev');
-  let state, ref=null, session=0, busy=false, persistError=false;
+  let state, ref=null, session=0, busy=false, persistError=false, preSites=[],preReference=null;
   const node=(tag,txt,cl)=>{const e=document.createElement(tag);if(txt!==undefined)e.textContent=txt;if(cl)e.className=cl;return e;};
   const survey=()=>getMeta().hwSurvey06||{};
   const extra=()=>state.extra;
@@ -32,14 +32,13 @@ function installHWGuide({getMeta,save,queueSave,readRef,writeRef,openSurvey,hasD
         const ul=node('ul');remain.forEach(v=>ul.append(node('li',v)));pending.append(ul);
       } else pending.append(node('p','提出や施工の承認ではありません。原本・写真・責任者確認を最後に照合してください。'));
     }
-    const box=body.querySelector('#guideAssessmentList');
-    if(box){
+    for(const box of body.querySelectorAll('.guide-assessments')){
       const key=HWGuide.steps[state.step][0];
       const data=HWGuide.assessments(state,survey(),ref,key==='finish'?null:key);
       box.replaceChildren();
-      for(const r of data){
+      for(const r of data.filter(r=>!box.dataset.rules||box.dataset.rules.split(',').includes(r.id))){
         const d=node('div',undefined,'guide-assessment');d.dataset.result=r.state;
-        if(r.id==='flow')d.id='guideFlowResult';
+        if(r.id==='flow')d.id='guideFlowResult';else d.id='guideAssess_'+r.id;
         const mark={clear:'✅ 条件クリア',over:'⚠ 条件未達・要確認',unknown:'❔ 判定待ち',na:'― 対象外'}[r.state];
         d.append(node('strong',r.label+'　'+mark),node('p',r.message));
         box.append(d);
@@ -47,7 +46,7 @@ function installHWGuide({getMeta,save,queueSave,readRef,writeRef,openSurvey,hasD
     }
   }
   function inputField(id,label,type,kind='extra'){
-    const l=node('label',label,'guide-field'),i=node((type==='text'&&kind==='extra'&&/Note$/.test(id))||id==='C46'?'textarea':'input');
+    const l=node('label',label,'guide-field'),i=node((type==='text'&&kind==='extra'&&(/Note$/.test(id)||id==='preUsage'))||id==='C46'?'textarea':'input');
     i.id='guide_'+id;i.autocomplete='off';i.spellcheck=false;i.maxLength=kind==='survey'?(id==='C46'?150:100):500;
     if(type==='number'||type==='integer'||!type)i.inputMode=type==='integer'?'numeric':'decimal';
     if(type==='date')i.type='date';
@@ -59,6 +58,9 @@ function installHWGuide({getMeta,save,queueSave,readRef,writeRef,openSurvey,hasD
         if(Object.keys(vals).length)getMeta().hwSurvey06=vals;else delete getMeta().hwSurvey06;
       }else if(i.value.trim())extra()[id]=i.value;else delete extra()[id];
       persist();renderSummary();
+      if(kind==='extra'&&(id.startsWith('pre')||id==='required')){
+        const summary=body.querySelector('#guidePreOverview');if(summary)summary.replaceChildren(node('p',extra().preSite||'店舗名未設定'),node('p','本体：'+(extra().preModel||'未記入')+'／ タンク：'+(extra().preTank||'未記入')),node('p','ポンプ：'+(extra().prePump||'未記入')+'／ 原水：'+(extra().preSource||'未記入')),node('p','必要流量：'+(extra().required?extra().required+' L/分':'不明・判定待ち')));
+      }
     });l.append(i);return l;
   }
   const extraField=(id)=>inputField(...HWGuide.extraFields.find(x=>x[0]===id));
@@ -67,55 +69,103 @@ function installHWGuide({getMeta,save,queueSave,readRef,writeRef,openSurvey,hasD
     title.textContent='STEP '+(state.step+1)+' / '+HWGuide.steps.length+'　'+label;
     const hint=node('p',key==='photo'?'写真はスマホ・タブレットのカメラで撮影して保存してください。この欄はチェックと枚数記録のみで、画像そのものを添付しません。':'終わった項目は確認済へ。対象外・要確認は理由をメモして、未確認のまま次へ進むこともできます。','guide-hint');
     body.append(hint);
-    if(ref&&key==='measure'){
-      const brief=node('details',undefined,'guide-brief');brief.open=true;brief.append(node('summary','測定前に確認するポイント'));
-      ['inlet','flow','judge'].forEach(id=>brief.append(node('p',ref.details[id])));body.append(brief);
-    }
-    const fieldGrid=node('div',undefined,'guide-fields');
+    const bySurvey=Object.fromEntries(HWGuide.measuring.map(f=>[f[0],f]));
+    const fieldSets={
+      contact:[['E11','会社名・現場名','text'],['E8','調査日','date'],['L9','ご担当者','text'],['L13','設置先住所','text']],
+      source:[bySurvey.E19],inlet:[bySurvey.N27,bySurvey.N28],
+      flow:['N19','N20','N21','N22','N23','N26'].map(id=>bySurvey[id]),
+      quality:[bySurvey.N25],
+      customer:[['C46','お客様へのご連絡事項（現調票に反映）','text']]
+    };
+    const extras={selection:[...HWGuide.preFields.map(x=>x[0]),'required'],quality:['chlorine'],judge:['required','measuringNote'],
+      tank:['tankClearCM'],drain:['drainSlope','drainGap'],feed:['feedM'],pure:['pureM','pumpM'],out:['outM'],waste:['wasteM'],routeExtra:['routeNote'],phOther:['photoCount'],contractor:['contractorNote'],handoff:['submissionNote']};
+    const ruleSets={inlet:'diameter',judge:'flow',tank:'tankClear',drain:'drainSlope,drainGap',feed:'feed',pure:'pure,pump',out:'out',waste:'waste',phOther:'photos'};
     if(key==='prep'){
-      for(const a of [['E11','会社名・現場名','text'],['E8','調査日','date'],['L9','ご担当者','text'],['L13','設置先住所','text']])fieldGrid.append(inputField(...a,'survey'));
-    }
-    if(key==='measure'){
-      HWGuide.measuring.forEach(a=>fieldGrid.append(inputField(a[0],a[1],a[2]||'number','survey')));
-      ['chlorine','required','measuringNote'].forEach(id=>fieldGrid.append(extraField(id)));
-      fieldGrid.append(node('p','TDS・残留塩素は値の記録のみ。機種・水質ごとの判断基準を確認してから判定してください。','guide-hint'));
-    }
-    if(key==='route'){
-      for(const [field,id] of [['feedM','feed'],['pureM','pure'],['pumpM','pure'],['outM','out'],['wasteM','waste']]){
-        const l=extraField(field);if(ref?.details[id])l.append(node('small',ref.details[id],'guide-input-help'));fieldGrid.append(l);
-      }fieldGrid.append(extraField('routeNote'));
-    }
-    if(key==='size')fieldGrid.append(extraField('tankClearCM'));
-    if(key==='layout'){fieldGrid.append(extraField('drainSlope'),extraField('drainGap'));}
-    if(key==='photo'){fieldGrid.append(node('p',photoMessage(),'guide-result'),extraField('photoCount'));}
-    if(key==='finish'){
-      fieldGrid.append(inputField('C46','お客様へのご連絡事項（現調票に反映）','text','survey'));
-      ['contractorNote','submissionNote'].forEach(id=>fieldGrid.append(extraField(id)));
-      const d=node('p',hasDrawing()?'図面あり。内容は別途目視で確認してください。':'図面未作成。図面に戻って作成してください。','guide-result');fieldGrid.append(d);
-      const copy=node('button','確認結果をテキストで控える','guide-secondary');copy.type='button';copy.addEventListener('click',downloadSummary);fieldGrid.append(copy);
-      fieldGrid.append(node('p','お客様への連絡事項と実測値は現調票に反映します。その他のガイドメモ・写真チェックは下書きと同期しますが、施工業者向け連絡事項等はExcelに自動転記されません。','guide-hint'));
-    }
-    if(['measure','size','layout','route','photo','finish'].includes(key)){
-      const box=node('div',undefined,'guide-assessments');box.id='guideAssessmentList';box.setAttribute('aria-live','polite');
-      fieldGrid.append(box);
-      fieldGrid.append(node('p','数値条件だけの比較です。機種・施工・責任者の承認は別途確認してください。','guide-hint'));
-    }
-    if(fieldGrid.children.length){
-      const jump=node('button','確認チェックへ移動 ↓','guide-jump');jump.type='button';jump.addEventListener('click',()=>body.querySelector('.guide-card')?.scrollIntoView({block:'start'}));body.append(jump,fieldGrid);
+      const brief=node('p','事前選定は候補です。原水・水圧・TDSなどの実測欄へは自動転記しません。','guide-hint');body.append(brief);
     }
     for(const [id,label] of list){
-      const card=node('section',undefined,'guide-card');
-      card.append(node('h3',label));
-      if(ref?.details[id])card.append(node('p',ref.details[id],'guide-detail'));
-      const sl=node('label','確認状況','guide-state-label');const sel=node('select');sel.id='guideCheck_'+id;sel.setAttribute('aria-label',label+' 確認状況');
+      const card=node('section',undefined,'guide-card');card.id='guideCard_'+id;
+      const numberInStep=list.findIndex(x=>x[0]===id)+1;
+      card.append(node('h3',numberInStep+'. '+label));
+      const [ask,record,example]=HWGuide.prompts[id]||['原資料を確認する','確認結果と未確定事項を記録','確認待ち'];
+      const task=node('div',undefined,'guide-action');
+      task.append(node('strong','① 聞く・見る・行う'),node('p',ask),node('strong','② 記入すること'),node('p',record),node('p','記入例（架空）：'+example,'guide-example'));
+      card.append(task);
+      if(ref?.details[id]){
+        const d=node('details',undefined,'guide-manual');d.open=true;
+        d.append(node('summary','マニュアルの基準・注意点'),node('p',ref.details[id],'guide-detail'));card.append(d);
+      }else if(['selection','inlet','flow','sample','judge','tank','drain','feed','pure','out','waste','power','phOther','handoff'].includes(id)){
+        card.append(node('p','⚠ 現場基準ファイルは未読込です。数値・機器条件・手順は原本を確認。','guide-hint'));
+      }
+      const fields=node('div',undefined,'guide-fields');
+      if(id==='selection'){
+        const imp=node('div',undefined,'guide-import');imp.append(node('strong','事前機種選定（店舗ごと・候補のみ）'));
+        const file=node('input');file.type='file';file.accept='.json,application/json';file.id='guidePreselFile';file.hidden=true;
+        const choose=node('button','事前選定ファイルを選ぶ','guide-secondary');choose.type='button';choose.addEventListener('click',()=>file.click());
+        const pick=node('select');pick.id='guidePreselSite';pick.setAttribute('aria-label','事前選定の店舗を選ぶ');
+        const apply=node('button','選んだ店舗の候補を入れる');apply.type='button';apply.id='guidePreselApply';
+        const msg=node('p',extra().preSite?'現在の候補：'+extra().preSite:'手入力、または資料から作成したJSONを選択。','guide-hint');msg.id='guidePreselStatus';
+        const displaySites=()=>{pick.replaceChildren();const ph=node('option','店舗を選択');ph.value='';pick.append(ph);preSites.forEach((site,i)=>{const opt=node('option',site.preSite);opt.value=String(i);pick.append(opt)});pick.hidden=!preSites.length;apply.hidden=!preSites.length;apply.disabled=true;};
+        displaySites();pick.addEventListener('change',()=>{apply.disabled=pick.value==='';});
+        file.addEventListener('change',async()=>{const f=file.files?.[0];file.value='';if(!f)return;const t=session;try{
+          if(f.size>100000)throw Error('ファイルが大きすぎます。');
+          const raw=JSON.parse(await f.text());const sites=HWGuide.parsePreselection(raw);const embedded=raw.reference?HWGuide.parseReference(raw.reference):null;
+          if(t!==session||!dlg.open)return;preSites=sites;preReference=embedded;displaySites();msg.textContent='資料を読み込みました。該当する店舗を選んでください。'+(embedded?' 現場基準も含まれています。':'');
+        }catch(e){msg.textContent='読み込みできません：'+e.message;}});
+        apply.addEventListener('click',async()=>{if(pick.value==='')return;const site=preSites[Number(pick.value)];if(!site)return;
+          const name=getMeta().name||survey().E11||'現場名未設定';
+          if(!confirm('現在の現場：'+name+'\n読み込む事前資料：'+site.preSite+'\nこの現場の候補欄と必要流量を置き換えます。実測値・確認状況は変更しません。よろしいですか？'))return;
+          state=HWGuide.applyPreselection(state,site);ref=state.ref||ref;if(!ref&&preReference){ref=preReference;state.ref=ref;try{await writeRef(ref)}catch{}}ensure();sourceMessage();persist();render();await flush();body.querySelector('#guideCard_selection')?.scrollIntoView({block:'start'});
+        });
+        imp.append(file,choose,pick,apply,msg);fields.append(imp);
+        if(extra().preSite){
+          const overview=node('div',undefined,'guide-result');overview.id='guidePreOverview';
+          overview.append(node('p',extra().preSite),node('p','本体：'+(extra().preModel||'未記入')+'／ タンク：'+(extra().preTank||'未記入')),node('p','ポンプ：'+(extra().prePump||'未記入')+'／ 原水：'+(extra().preSource||'未記入')),node('p','必要流量：'+(extra().required?extra().required+' L/分':'不明・判定待ち')));
+          fields.append(overview);
+        }
+
+      }
+      for(const f of fieldSets[id]||[])fields.append(inputField(f[0],f[1],f[2]===undefined?'number':f[2],'survey'));
+      if(id==='selection'){
+        const details=node('details',undefined,'guide-presel-fields');details.open=!extra().preSite;
+        details.append(node('summary','事前選定情報を手入力・修正する'));
+        const edit=node('div',undefined,'guide-fields');
+        for(const e of extras[id])edit.append(extraField(e));
+        details.append(edit);fields.append(details);
+      }else for(const e of extras[id]||[])fields.append(extraField(e));
+      if(id==='judge'){
+        fields.append(node('p','事前資料：'+(extra().preSite||'未設定')+' ／ 本体候補：'+(extra().preModel||'未入力'),'guide-result'));
+        fields.append(node('p','最高水温時必要流量に数値がない場合は空欄のまま。仮入力や他店舗の値は使わない。','guide-hint'));
+      }
+      if(id==='quality')fields.append(node('p','水質の値は記録のみ。別途確認した基準がなければ合否は出しません。','guide-hint'));
+      if(id==='phOther')fields.append(node('p',photoMessage(),'guide-result'));
+      if(id==='drawing')fields.append(node('p',hasDrawing()?'図面あり。現場と目視照合してください。':'図面未作成。保存して図面に戻り、作成してください。','guide-result'));
+      if(id==='handoff'){
+        const copy=node('button','確認結果をテキストで控える','guide-secondary');copy.type='button';copy.addEventListener('click',downloadSummary);fields.append(copy);
+        fields.append(node('p','実測値・お客様への連絡事項は現調票へ反映。事前候補、その他のガイドメモ、写真チェックは下書きと同期。写真自体と施工業者向けメモはExcelに自動転記されません。','guide-hint'));
+      }
+      if(ruleSets[id]){
+        const box=node('div',undefined,'guide-assessments');box.dataset.rules=ruleSets[id];box.setAttribute('aria-live','polite');fields.append(box);
+        fields.append(node('p','数値条件だけの比較です。機器・施工・責任者承認は別途確認。','guide-hint'));
+      }
+      if(fields.children.length)card.append(fields);
+      const sl=node('label','③ 確認状況','guide-state-label');const sel=node('select');sel.id='guideCheck_'+id;sel.setAttribute('aria-label',label+' 確認状況');
       for(const st of ['','done','hold','na']){const op=node('option',statusLabel[st]);op.value=st;sel.append(op);}
       sel.value=state.checks[id]||'';sl.append(sel);card.append(sl);
-      const note=node('textarea');note.id='guideNote_'+id;note.maxLength=500;note.rows=2;note.placeholder='補足／対象外・要確認の理由';note.setAttribute('aria-label',label+' メモ');note.value=state.notes[id]||'';
+      const note=node('textarea');note.id='guideNote_'+id;note.maxLength=500;note.rows=2;note.placeholder='結果・補足／対象外・要確認の理由';note.setAttribute('aria-label',label+' メモ');note.value=state.notes[id]||'';
       card.append(note);
       const paint=()=>{card.dataset.status=sel.value;note.required=sel.value==='na'||sel.value==='hold';};
       sel.addEventListener('change',()=>{if(sel.value)state.checks[id]=sel.value;else delete state.checks[id];paint();persist();renderSummary();});
       note.addEventListener('input',()=>{if(note.value.trim())state.notes[id]=note.value;else delete state.notes[id];persist();renderSummary();});
-      paint();body.append(card);
+      paint();
+      if(numberInStep<list.length){
+        const jump=node('button','次の項目へ ↓','guide-item-next');jump.type='button';
+        jump.addEventListener('click',()=>body.querySelector('#guideCard_'+list[numberInStep][0])?.scrollIntoView({block:'start',behavior:'smooth'}));card.append(jump);
+      }
+      body.append(card);
+    }
+    if(key==='finish'){
+      const box=node('div',undefined,'guide-assessments');box.id='guideAssessmentList';box.setAttribute('aria-live','polite');body.append(node('h3','数値判定の一覧'),box);
     }
     prev.disabled=state.step===0;next.textContent=state.step===HWGuide.steps.length-1?'一覧を確認':'次の工程 →';
     renderSummary();
@@ -160,7 +210,7 @@ function installHWGuide({getMeta,save,queueSave,readRef,writeRef,openSurvey,hasD
   dlg.addEventListener('close',()=>{session++;});
   $('openGuide').addEventListener('click',async()=>{
     $('openGuide').closest('details')?.removeAttribute('open');
-    const t=++session; state=HWGuide.clean(getMeta().hwGuide);ref=state.ref||null;
+    const t=++session; preSites=[]; preReference=null; state=HWGuide.clean(getMeta().hwGuide);ref=state.ref||null;
     saved.textContent='現場ごとの下書きに保存します';$('guideProject').textContent=getMeta().name||survey().E11||'現場名未設定（STEP1で入力できます）';
     sourceMessage();$('guideNavPanel').open=false;render();dlg.showModal();dlg.scrollTop=0;
     if(ref){try{if(!await readRef())await writeRef(ref)}catch{} }

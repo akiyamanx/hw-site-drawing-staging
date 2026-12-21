@@ -47,3 +47,18 @@
 .guide-assessment[data-result="clear"]{border-color:#27865e;background:#e9f8ee;color:#154f31}
 .guide-assessment[data-result="over"]{border-color:#bf7118;background:#fff0d6;color:#723b07}
 .guide-assessment[data-result="unknown"]{border-color:#9aabba;background:#f5f8fa;color:#354c5d}
+
+.guide-action{margin:10px 0;padding:10px 12px;background:#f1f7fc;border-radius:9px;color:#173652}
+.guide-action strong{display:block;font-size:15px;color:#145477;margin-top:9px}
+.guide-action strong:first-child{margin-top:0}
+.guide-action p{margin:3px 0!important;font-size:16px;line-height:1.55}
+.guide-action .guide-example{background:#fff;border-left:3px solid #80abbd;padding:8px;font-size:14px;color:#415361;margin-top:8px!important}
+.guide-manual summary{font-weight:700;cursor:pointer;padding:6px 0;color:#23526b}
+.guide-card .guide-fields{background:#f7fafb;padding:9px;border-radius:10px}
+.guide-import{grid-column:1/-1;display:grid;gap:7px;background:#e7f2fc;padding:10px;border-radius:9px}
+.guide-import [hidden]{display:none!important}
+
+.guide-presel-fields{grid-column:1/-1;background:#fff;padding:8px;border-radius:8px;border:1px solid #bacbd8}
+.guide-presel-fields summary{font-weight:700;cursor:pointer;padding:6px 0}
+#guideDialog .guide-item-next{width:100%;background:#e8f3fb;margin-top:8px;color:#174d72;font-weight:600}
+.guide-card{scroll-margin-top:10px}

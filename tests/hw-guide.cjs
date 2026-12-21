@@ -39,3 +39,16 @@ test('numeric conditions show limits, correct difference, missing and boundary c
  assert.equal(read({},'photos').state,'clear');
  s.extra.required='0';assert.equal(read({N21:'24.8'},'flow').state,'unknown');
 });
+
+test('every checklist card has concrete action, record and example',()=>{
+ for(const [,,items] of G.steps)for(const [id] of items){assert.equal(G.prompts[id]?.length,3,id);assert.ok(G.prompts[id].every(t=>t.length>7),id);}
+});
+test('preselection replacement is scoped to the current draft and unknown flow does not inherit another store',()=>{
+ const a={preSite:'架空A',preModel:'A',required:'24.2',preNote:'仮定'};
+ const b={preSite:'架空B',preModel:'B',preNote:'原本#VALUE!'};
+ const s=G.clean({checks:{kit:'done'},notes:{kit:'完了'},extra:{chlorine:'0.2',required:'18.5'}});
+ const p=G.applyPreselection(s,a);assert.equal(p.extra.required,'24.2');
+ const q=G.applyPreselection(p,b);assert.equal(q.extra.required,undefined);assert.equal(q.extra.preSite,'架空B');assert.equal(q.extra.chlorine,'0.2');assert.equal(q.checks.kit,'done');assert.equal(p.extra.required,'24.2');assert.equal(G.clean(q).extra.preSite,'架空B');
+ assert.throws(()=>G.parsePreselection({schema:'COCOMIPreselection1',sites:[{preSite:'架空',required:'#VALUE!'}]}));
+ assert.throws(()=>G.parsePreselection({schema:'COCOMIPreselection1',sites:[a,a]}));
+});

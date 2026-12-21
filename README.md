@@ -33,3 +33,8 @@ COCOMI WORKS シリーズの現場現調図アプリの**お試し版**です。
 - v1.66-stg: ホーム画面（COCOMI WORKS / COCOMI現調図）と、本番とは別の保存先・お試し版の表示。
 - v1.66: 起動時にホーム画面を追加（シリーズ名「COCOMI WORKS」、アプリ名「COCOMI現調図」）。「新しく描く」「保存した図面を見る」「バックアップを読み込む」。前回の作業があれば「途中の作業を続ける」。編集画面から「← ホーム」で戻れる。
 - v1.65 以前は本番リポジトリ `akiyamanx/hw-site-drawing` の履歴を参照。
+
+### v1.76 staging: practical field guidance
+- All 46 cards now present concrete questions/actions, what to enter, a clearly fictional entry example, and optional private reference details. Related inputs and numeric comparisons are on the same card.
+- A private `COCOMIPreselection1` JSON file can contain named sites and an optional `COCOMIFieldGuideReference1` object. Import and explicitly choose a site; only that draft's candidate equipment, estimated conditions, and required flow are set. The reference is adopted if none is already set. Actual readings, checks, and other drafts are not changed.
+- Blank/error criteria stay unknown, never copied from another site. The candidate fields can be entered manually and follow the existing draft-save and opt-in Drive handoff. Neither the private manufacturer reference nor any real customer data is stored in this public repository.
