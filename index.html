@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>COCOMI現調図 v1.83</title>
+<title>COCOMI現調図 v1.84</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0a9396">
 <meta name="mobile-web-app-capable" content="yes">
@@ -303,6 +303,15 @@ body{overscroll-behavior:none}
 .topMenuPanel button{width:100%;min-height:40px;margin-bottom:6px;text-align:left}
 .menuButtonGrid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
 .menuButtonGrid button{margin:0;text-align:center}
+.projectMenuPanel{box-sizing:border-box;overflow-x:hidden}
+.project-menu-group{margin:8px 0 10px}
+.project-menu-group h3{font-size:13px;margin:0 0 5px;color:#38556b}
+.project-menu-group .menuButtonGrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.project-menu-group button{min-width:0;white-space:normal;overflow-wrap:anywhere}
+.project-menu-group button[hidden],#projectWorkActions:has(#openGuide[hidden]){display:none}
+#projectWorkActions .menuButtonGrid{grid-template-columns:minmax(0,1fr)}
+#projectWorkActions button{text-align:left}
+#openGuide{font-weight:750;background:var(--accentSoft);border-color:var(--accent)}
 .settingsSticky{align-items:center!important}
 .settingsStickyTitle{min-width:0;display:flex;flex-direction:column;gap:2px}
 .selectionLockButton{min-height:34px!important;padding:5px 8px!important;font-size:12px!important;white-space:nowrap}
@@ -508,11 +517,11 @@ const AppProfile = (() => {
     if (!staging || typeof document === "undefined") return;
     const title = document.title || "";
     if (title && title.indexOf("（お試し）") === -1) {
-      document.title = title.replace("COCOMI現調図", "COCOMI現調図（お試し）").replace(/\bv1\.83\b/, "v1.83-stg");
+      document.title = title.replace("COCOMI現調図", "COCOMI現調図（お試し）").replace(/\bv1\.84\b/, "v1.84-stg");
     }
     const h1 = document.querySelector(".brandBlock h1");
     if (h1 && h1.textContent.indexOf("（お試し）") === -1) {
-      h1.textContent = h1.textContent.replace("COCOMI現調図", "COCOMI現調図（お試し）").replace(/\bv1\.83\b/, "v1.83-stg");
+      h1.textContent = h1.textContent.replace("COCOMI現調図", "COCOMI現調図（お試し）").replace(/\bv1\.84\b/, "v1.84-stg");
     }
     const app = document.querySelector("#homeGate .mg-app");
     if (app && app.textContent.indexOf("（お試し）") === -1) {
@@ -580,7 +589,7 @@ const AppProfile = (() => {
 
 <div class="card topBar">
   <div class="brandBlock">
-    <h1>COCOMI現調図 v1.83</h1>
+    <h1>COCOMI現調図 v1.84</h1>
     <div class="note">Sペン/1本指＝作図・編集 ／ 2本指＝拡大縮小・図面移動 ／ 倍率表示をタップ＝倍率選択</div>
     <button type="button" class="home-back-btn" id="homeBackBtn">← ホーム</button>
   </div>
@@ -632,22 +641,35 @@ const AppProfile = (() => {
         <label id="siteTypeCustomBox" class="hidden">種類名
           <input id="siteTypeCustom" type="text" placeholder="自由入力">
         </label>
-        <div class="menuButtonGrid">
-          <button id="saveDraft" type="button">💾 下書き保存</button>
-          <button id="saveFinal" type="button">✅ 完成版をアプリに保存</button>
-          <button id="showSaves" type="button">📂 保存一覧</button>
-          <button id="newBlank" type="button">＋ 新規空白</button>
-          <button id="exportExcel" type="button">⬇ 図面だけExcelに書き出す</button>
-          <button id="openGuide" type="button" hidden>🧭 現調ガイド</button>
-          <button id="openHearing" type="button" hidden>📝 ヒヤリングシート</button>
-          <button id="openSurvey" type="button" hidden>📋 ⑥ 現地調査票（試験）</button>
-          <button id="openHwSync" type="button" hidden>☁️ 端末間の同期（試験）</button>
-          <button id="exportProject" type="button">⬇ バックアップ</button>
-          <button id="importProject" type="button">⬆ 読込</button>
-        </div>
+        <section class="project-menu-group" id="projectWorkActions">
+          <h3>現場で使う順</h3>
+          <div class="menuButtonGrid">
+            <button id="openGuide" type="button" hidden>🧭 現調ガイド</button>
+            <button id="openHearing" type="button" hidden>📝 ヒヤリングシート</button>
+            <button id="openSurvey" type="button" hidden>📋 ⑥ 現地調査票（試験）</button>
+          </div>
+        </section>
+        <section class="project-menu-group" >
+          <h3>保存・書き出し</h3>
+          <div class="menuButtonGrid">
+            <button id="saveDraft" type="button">💾 下書き保存</button>
+            <button id="saveFinal" type="button">✅ 完成版をアプリに保存</button>
+            <button id="exportExcel" type="button">⬇ 図面だけExcelに書き出す</button>
+          </div>
+        </section>
+        <section class="project-menu-group" >
+          <h3>別の現場を開く・端末間で渡す</h3>
+          <div class="menuButtonGrid">
+            <button id="showSaves" type="button">📂 保存一覧</button>
+            <button id="newBlank" type="button">＋ 新規空白</button>
+            <button id="openHwSync" type="button" hidden>☁️ 端末間の同期（試験）</button>
+            <button id="exportProject" type="button">⬇ バックアップ</button>
+            <button id="importProject" type="button">⬆ 読込</button>
+          </div>
+        </section>
         <input id="excelTemplateFile" type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" class="hidden">
         <input id="importProjectFile" type="file" accept=".json,application/json" class="hidden">
-        <div class="small">保存は案件データ用。「反映」ボタンとは別の機能です。</div>
+        <div class="small">提出用Excelは「現地調査票」か「ヒヤリングシート」から書き出せます。</div>
       </div>
     </details>
 
@@ -1173,7 +1195,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
  </div>
  <p>別端末から受け取る場合は「端末間の同期」→「Driveの原本PDFを取得」を使ってください。図面とは別に保存します。</p>
 </dialog>
-<link rel="stylesheet" href="hw-guide.css?v=1.83">
+<link rel="stylesheet" href="hw-guide.css?v=1.84">
 <dialog id="surveyDialog" aria-labelledby="surveyTitle">
  <div class="survey-head survey-sticky"><h2 id="surveyTitle">⑥ HW現地調査票（試験）</h2><div class="survey-actions"><button id="surveyToGuide" type="button">↔ ガイドに戻る</button><button id="surveyClose" type="button">保存して図面へ</button></div></div>
  <p>調査票の記入内容はこの図面の下書きと一緒に保存されます。未測定は空欄、測定値のゼロは「0」で入力します。</p>
@@ -1439,17 +1461,17 @@ const HWExcel=(()=>{
  return{open,read,patch,crc32,replaceScales,imageAnchor,exportDrawing};
 })();
 </script>
-<script src="hw-survey.js?v=1.83"></script>
-<script src="hw-guide.js?v=1.83"></script>
-<script src="hw-mail-transport.js?v=1.83"></script>
-<script src="hw-mail-source.js?v=1.83"></script>
-<script src="hw-request-parser.js?v=1.83"></script>
-<script src="hw-request-reader.js?v=1.83"></script>
-<script src="hw-source-read.js?v=1.83"></script>
-<script src="hw-hearing.js?v=1.83"></script>
-<script src="hw-hearing-ui.js?v=1.83"></script>
-<script src="hw-guide-ui.js?v=1.83"></script>
-<script src="hw-drive-sync.js?v=1.83"></script>
+<script src="hw-survey.js?v=1.84"></script>
+<script src="hw-guide.js?v=1.84"></script>
+<script src="hw-mail-transport.js?v=1.84"></script>
+<script src="hw-mail-source.js?v=1.84"></script>
+<script src="hw-request-parser.js?v=1.84"></script>
+<script src="hw-request-reader.js?v=1.84"></script>
+<script src="hw-source-read.js?v=1.84"></script>
+<script src="hw-hearing.js?v=1.84"></script>
+<script src="hw-hearing-ui.js?v=1.84"></script>
+<script src="hw-guide-ui.js?v=1.84"></script>
+<script src="hw-drive-sync.js?v=1.84"></script>
 <script>
 (()=>{
 const NS='http://www.w3.org/2000/svg';
@@ -1646,9 +1668,9 @@ const catalog={
    acwith:{label:'ACWITH 浄水器 CR-ST1（詳細図）',name:'ACWITH浄水器',kind:'acwith',formalId:'acwith_cr_st1',w:2.0,h:2.07,pos:'bottom',fontSize:.3},
    ondaWj1a:{label:'給水栓ソケット 20A×R3/4（WJ1A-2020-S）',name:'給水栓ソケット',kind:'ondaWj1a',formalId:'onda_wj1a_2020s',w:1.6,h:1.64,pos:'bottom',fontSize:.26},
    ondaWpt1a:{label:'同径チーズ 20A（WPT1A-20-S）',name:'同径チーズ',kind:'ondaWpt1a',formalId:'onda_wpt1a_20s',w:1.6,h:1.61,pos:'bottom',fontSize:.26},
-   ondaWpl3a:{label:'同径エルボ 20A（WPL3A-20-S）',name:'同径エルボ',kind:'ondaWpl3a',formalId:'onda_wpl3a_20s',w:1.5,h:1.83,pos:'bottom',fontSize:.26},
+   ondaWpl3a:{label:'同径エルボ 20A（WPL3A-20-S）',name:'同径エルボ',kind:'ondaWpl3a',formalId:'onda_wpl3a_20s',w:1.5,h:1.84,pos:'bottom',fontSize:.26},
    ondaOt080:{label:'砲金プラグ R3/4（OT-080）',name:'砲金プラグ',kind:'ondaOt080',formalId:'onda_ot080',w:1.3,h:1.12,pos:'bottom',fontSize:.26},
-   nippoPdj3:{label:'日邦バルブ 3連ヘッダー（PDジョイント3口・エルボ型）',name:'日邦 3連ヘッダー',kind:'nippoPdj3',formalId:'nippo_pdj3l',w:2.6,h:1.83,pos:'bottom',fontSize:.26}
+   nippoPdj3:{label:'日邦バルブ 3連ヘッダー（PDジョイント3口・エルボ型）',name:'日邦 3連ヘッダー',kind:'nippoPdj3',formalId:'nippo_pdj3l',w:2.6,h:1.84,pos:'bottom',fontSize:.26}
   }
  },
  electrical:{
@@ -4650,11 +4672,11 @@ function positionTopMenuPanel(menu){
  const sr=summary.getBoundingClientRect();
 
  // 一旦幅だけ確定させてから、左右の画面内へクランプ。
- panel.style.maxWidth=`${Math.max(220,vw-16)}px`;
+ panel.style.maxWidth=`${Math.max(0,vw-16)}px`;
  panel.style.maxHeight=`${Math.max(180,vh-24)}px`;
 
  const pr=panel.getBoundingClientRect();
- const pw=Math.min(pr.width,vw-16);
+ const pw=pr.width;
  const ph=Math.min(panel.scrollHeight,vh-24);
 
  let left=sr.left;
