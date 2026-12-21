@@ -8,6 +8,41 @@ const HWDriveSync=(()=>{
  const hashOK=v=>typeof v==='string'&&/^[a-f0-9]{64}$/.test(v);
  const imageOK=s=>!s||(/^data:image\/(?:png|jpeg|webp|gif);base64,[A-Za-z0-9+/]+=*$/i.test(s));
  const fields='id,name,createdTime,size,appProperties';
+ const manualMarker='hw-field-manual-stg-1', maxManual=20*1024*1024;
+ async function prepareManual(blob,name){
+  if(!(blob instanceof Blob)||blob.size<5||blob.size>maxManual)throw Error('20MB以下のPDF原本を選んでください。');
+  const buf=await blob.arrayBuffer(), bytes=new Uint8Array(buf);
+  if(String.fromCharCode(...bytes.slice(0,5))!=='%PDF-')throw Error('PDF原本ではありません。');
+  const digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',buf)),n=>n.toString(16).padStart(2,'0')).join('');
+  const filename=String(name||'現調マニュアル原本.pdf').replace(/[\u0000-\u001f\u007f\/\\]/g,'_').slice(0,160);
+  return {blob:new Blob([buf],{type:'application/pdf'}),name:/\.pdf$/i.test(filename)?filename:filename+'.pdf',digest};
+ }
+ function validManual(f){return idOK(f?.id)&&f.appProperties?.layout===manualMarker&&hashOK(f.appProperties.digest)&&Number(f.size)>4&&Number(f.size)<=maxManual&&typeof f.name==='string';}
+ async function listManual(config){
+  const p={spaces:'appDataFolder',q:"trashed = false and appProperties has { key='layout' and value='"+manualMarker+"' }",orderBy:'createdTime desc',pageSize:'100',fields:'nextPageToken,files('+fields+')'};
+  const data=await request(config,host+'/drive/v3/files?'+query(p));
+  if(!Array.isArray(data.files))throw Error('Driveの原本一覧を取得できません。');
+  return data.files.filter(validManual);
+ }
+ async function addManual(config,manual){
+  const v=await prepareManual(manual.blob,manual.name);
+  const boundary='hw_pdf_'+crypto.randomUUID();
+  const metadata={name:v.name,parents:['appDataFolder'],mimeType:'application/pdf',appProperties:{layout:manualMarker,digest:v.digest}};
+  const body=new Blob(['--'+boundary+'\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n'+JSON.stringify(metadata)+'\r\n--'+boundary+'\r\nContent-Type: application/pdf\r\n\r\n',v.blob,'\r\n--'+boundary+'--\r\n']);
+  return request(config,host+'/upload/drive/v3/files?'+query({uploadType:'multipart',fields}),{method:'POST',headers:{'Content-Type':'multipart/related; boundary='+boundary},body});
+ }
+ async function getManual(config,f){
+  if(!validManual(f))throw Error('このPDF原本は取得できません。');
+  const res=await call(config,host+'/drive/v3/files/'+encodeURIComponent(f.id)+'?alt=media');
+  if(Number(res.headers.get('Content-Length'))>maxManual||!res.body)throw Error('PDF原本が大きすぎます。');
+  const reader=res.body.getReader(),parts=[];let len=0;
+  try{while(true){const r=await reader.read();if(r.done)break;len+=r.value.length;if(len>maxManual)throw Error('PDF原本が大きすぎます。');parts.push(r.value);}}
+  catch(e){await reader.cancel().catch(()=>{});throw e;}
+  const v=await prepareManual(new Blob(parts,{type:'application/pdf'}),f.name);
+  if(v.digest!==f.appProperties.digest)throw Error('PDF原本が一致しないため保存しませんでした。');
+  return v;
+ }
+
  const hash=async s=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',enc.encode(s))),n=>n.toString(16).padStart(2,'0')).join('');
  const query=(p)=>new URLSearchParams(p).toString();
  const authError=()=>Object.assign(Error('Googleとの接続が切れました。もう一度つないでください。'),{needsLogin:true});
@@ -114,5 +149,5 @@ const HWDriveSync=(()=>{
   if(await hash(String(pkg.meta.id))!==file.appProperties.project)throw Error('図面の識別情報が一致しません。');
   return pkg;
  }
- return{prepare,authorize,clientOK,list,prepareDraft,add,get};
+ return{prepare,authorize,clientOK,list,prepareDraft,add,get,prepareManual,listManual,addManual,getManual};
 })();

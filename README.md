@@ -38,3 +38,7 @@ COCOMI WORKS シリーズの現場現調図アプリの**お試し版**です。
 - All 46 cards now present concrete questions/actions, what to enter, a clearly fictional entry example, and optional private reference details. Related inputs and numeric comparisons are on the same card.
 - A private `COCOMIPreselection1` JSON file can contain named sites and an optional `COCOMIFieldGuideReference1` object. Import and explicitly choose a site; only that draft's candidate equipment, estimated conditions, and required flow are set. The reference is adopted if none is already set. Actual readings, checks, and other drafts are not changed.
 - Blank/error criteria stay unknown, never copied from another site. The candidate fields can be entered manually and follow the existing draft-save and opt-in Drive handoff. Neither the private manufacturer reference nor any real customer data is stored in this public repository.
+
+### v1.77 staging: original PDF
+- The guide opens a separate original-PDF viewer: import an unmodified PDF up to 20 MiB, keep it locally, and open or export it without changing the current drawing. Native browser PDF viewing or downloading depends on the device.
+- Explicit manual upload/download to the user's app-private Drive is separate from drawing drafts and uses the existing appData authorization. Original bytes are checked by SHA-256 and same-file uploads are deduplicated. No customer or manufacturer PDF is committed to this repository.

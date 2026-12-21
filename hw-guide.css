@@ -62,3 +62,8 @@
 .guide-presel-fields summary{font-weight:700;cursor:pointer;padding:6px 0}
 #guideDialog .guide-item-next{width:100%;background:#e8f3fb;margin-top:8px;color:#174d72;font-weight:600}
 .guide-card{scroll-margin-top:10px}
+
+#guideManualDialog{box-sizing:border-box;width:min(680px,calc(100vw - 18px));max-height:90dvh;overflow:auto;padding:16px;border-radius:14px;background:#fff;color:#172f40;border:1px solid #9daebd}
+#guideManualDialog::backdrop{background:#102539b0}
+#guideManualDialog a:not([hidden]){display:block;color:#124b72;background:#e5f3fa;border:1px solid #92b6cb;border-radius:8px;padding:12px;margin:8px 0;font-weight:700}
+#guideManualDialog [hidden]{display:none!important}

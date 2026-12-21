@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>COCOMI現調図 v1.76</title>
+<title>COCOMI現調図 v1.77</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0a9396">
 <meta name="mobile-web-app-capable" content="yes">
@@ -508,11 +508,11 @@ const AppProfile = (() => {
     if (!staging || typeof document === "undefined") return;
     const title = document.title || "";
     if (title && title.indexOf("（お試し）") === -1) {
-      document.title = title.replace("COCOMI現調図", "COCOMI現調図（お試し）").replace(/\bv1\.76\b/, "v1.76-stg");
+      document.title = title.replace("COCOMI現調図", "COCOMI現調図（お試し）").replace(/\bv1\.77\b/, "v1.77-stg");
     }
     const h1 = document.querySelector(".brandBlock h1");
     if (h1 && h1.textContent.indexOf("（お試し）") === -1) {
-      h1.textContent = h1.textContent.replace("COCOMI現調図", "COCOMI現調図（お試し）").replace(/\bv1\.76\b/, "v1.76-stg");
+      h1.textContent = h1.textContent.replace("COCOMI現調図", "COCOMI現調図（お試し）").replace(/\bv1\.77\b/, "v1.77-stg");
     }
     const app = document.querySelector("#homeGate .mg-app");
     if (app && app.textContent.indexOf("（お試し）") === -1) {
@@ -580,7 +580,7 @@ const AppProfile = (() => {
 
 <div class="card topBar">
   <div class="brandBlock">
-    <h1>COCOMI現調図 v1.76</h1>
+    <h1>COCOMI現調図 v1.77</h1>
     <div class="note">Sペン/1本指＝作図・編集 ／ 2本指＝拡大縮小・図面移動 ／ 倍率表示をタップ＝倍率選択</div>
     <button type="button" class="home-back-btn" id="homeBackBtn">← ホーム</button>
   </div>
@@ -1126,12 +1126,25 @@ https://github.com/nodeca/pako/blob/main/LICENSE
  <header class="guide-head"><div><h2 id="guideTitle">🧭 現調ガイド</h2><p id="guideProject"></p></div><button id="guideClose" type="button">保存して図面へ</button></header>
  <div class="guide-track"><progress id="guideProgress" value="0" max="1" aria-label="確認の進み具合"></progress><strong id="guideCount"></strong></div>
  <details id="guideRefPanel" class="guide-reference"><summary id="guideReferenceStatus" role="status"></summary><button id="guideChoose" type="button">現場基準ファイルを選ぶ</button><input id="guideFile" type="file" accept=".json,application/json" hidden></details>
+ <button id="guideManualOpen" type="button" style="width:100%;margin:5px 0">📖 マニュアル原本PDFを見る</button>
  <details id="guideNavPanel"><summary id="guideNavSummary">工程一覧・移動</summary><nav id="guideNav" aria-label="現調の工程"></nav></details>
  <h2 id="guideStepTitle"></h2>
  <div id="guideBody"></div><div id="guidePending"></div>
  <footer class="guide-footer"><button id="guidePrev" type="button">← 前の工程</button><button id="guideNext" type="button">次の工程 →</button><button id="guideToSurvey" type="button">保存して現調票へ</button><p id="guideSaveStatus" role="status"></p></footer>
 </dialog>
-<link rel="stylesheet" href="hw-guide.css?v=1.76">
+<dialog id="guideManualDialog" aria-labelledby="guideManualTitle">
+ <div class="survey-head"><h2 id="guideManualTitle">📖 現調マニュアル原本</h2><button id="guideManualClose" type="button">ガイドに戻る</button></div>
+ <p>メーカーから受け取ったPDFをそのまま保存・閲覧します。公開しません。端末に保存済みならオフラインでも開けます。</p>
+ <p id="guideManualStatus" role="status"></p>
+ <div class="survey-actions">
+  <a id="guideManualView" target="_blank" rel="noopener" hidden>📖 原本PDFを開く</a>
+  <a id="guideManualDownload" hidden>PDFを端末に書き出す</a>
+  <button id="guideManualChoose" type="button">原本PDFを選ぶ</button>
+  <input id="guideManualFile" type="file" accept=".pdf,application/pdf" hidden>
+ </div>
+ <p>別端末から受け取る場合は「端末間の同期」→「Driveの原本PDFを取得」を使ってください。図面とは別に保存します。</p>
+</dialog>
+<link rel="stylesheet" href="hw-guide.css?v=1.77">
 <dialog id="surveyDialog" aria-labelledby="surveyTitle">
  <div class="survey-head"><h2 id="surveyTitle">⑥ HW現地調査票（試験）</h2><button id="surveyClose" type="button">保存して図面へ</button></div>
  <p>調査票の記入内容はこの図面の下書きと一緒に保存されます。未測定は空欄、測定値のゼロは「0」で入力します。</p>
@@ -1182,6 +1195,8 @@ https://github.com/nodeca/pako/blob/main/LICENSE
  <div id="hwSyncActions" class="survey-actions" hidden>
   <button id="hwSyncPush" type="button">この下書きを送る</button>
   <button id="hwSyncList" type="button">Driveの控えを見る</button>
+  <button id="hwManualPush" type="button">原本PDFをDriveに送る</button>
+  <button id="hwManualPull" type="button">Driveの原本PDFを取得</button>
  </div>
  <details id="hwAutoSync" hidden>
   <summary>この図面の自動同期（試験）</summary>
@@ -1388,9 +1403,9 @@ const HWExcel=(()=>{
 })();
 </script>
 <script src="hw-survey.js?v=1.74"></script>
-<script src="hw-guide.js?v=1.76"></script>
-<script src="hw-guide-ui.js?v=1.76"></script>
-<script src="hw-drive-sync.js"></script>
+<script src="hw-guide.js?v=1.77"></script>
+<script src="hw-guide-ui.js?v=1.77"></script>
+<script src="hw-drive-sync.js?v=1.77"></script>
 <script>
 (()=>{
 const NS='http://www.w3.org/2000/svg';
@@ -4892,6 +4907,31 @@ if(AppProfile.staging){
 }
 
 if(AppProfile.staging){
+ const $=id=>document.getElementById(id), dlg=$('guideManualDialog'), msg=$('guideManualStatus'), file=$('guideManualFile');
+ let url=null,busy=false;
+ function clearUrl(){if(url){URL.revokeObjectURL(url);url=null;}for(const a of [$('guideManualView'),$('guideManualDownload')]){a.hidden=true;a.removeAttribute('href');}}
+ async function display(){
+  clearUrl();const r=await dbGet('guide:manualPdf');
+  if(!r?.manual?.blob){msg.textContent='原本PDFがこの端末に未登録です。';return;}
+  const m=r.manual;url=URL.createObjectURL(m.blob);
+  $('guideManualView').href=url;$('guideManualView').hidden=false;
+  $('guideManualDownload').href=url;$('guideManualDownload').download=m.name;$('guideManualDownload').hidden=false;
+  msg.textContent=m.name+'（'+(m.blob.size/1024/1024).toFixed(1)+'MB、端末保存済み）';
+ }
+ $('guideManualOpen').addEventListener('click',async()=>{dlg.showModal();try{await display()}catch(e){msg.textContent='原本PDFを開けませんでした。'}});
+ $('guideManualClose').addEventListener('click',()=>{if(!busy)dlg.close()});
+ dlg.addEventListener('cancel',e=>{if(busy)e.preventDefault()});
+ // Keep the object URL alive while the PDF viewer loads, even after returning to the guide.
+ $('guideManualChoose').addEventListener('click',()=>file.click());
+ file.addEventListener('change',async()=>{const f=file.files?.[0];file.value='';if(!f||busy)return;busy=true;$('guideManualChoose').disabled=true;
+  try{const m=await HWDriveSync.prepareManual(f,f.name);
+   const prev=await dbGet('guide:manualPdf');if(prev?.manual?.digest&&prev.manual.digest!==m.digest&&!confirm('この端末のマニュアル原本を別のPDFに切り替えますか？ 図面とDriveの原本は変更しません。'))return;
+   await dbPut({key:'guide:manualPdf',kind:'guideManual',manual:m});await display();
+  }catch(e){msg.textContent=e.message||'原本の登録に失敗しました。以前の原本は残っています。'}
+  finally{busy=false;$('guideManualChoose').disabled=false;}
+ });
+}
+if(AppProfile.staging){
  installHWGuide({getMeta:()=>projectMeta,save:()=>saveAutosave(true),queueSave:()=>scheduleAutosave(),readRef:async()=> (await dbGet('guide:reference'))?.ref,writeRef:ref=>dbPut({key:'guide:reference',kind:'guideReference',ref}),openSurvey:()=>surveyBtn.click(),hasDrawing:()=>!!(objects.length||walls.length||doors.length),setProjectName:name=>{projectMeta.name=name;syncProjectMetaUi()}});
 }
 
@@ -4972,7 +5012,7 @@ if(AppProfile.staging){
   autoButton.textContent=autoEnabled()?'この図面の自動同期をオフ':'この図面の自動同期をオン';
   autoButton.setAttribute('aria-pressed',String(autoEnabled()));
   connect.disabled=busy||!ready;disconnect.disabled=busy;close.disabled=busy;
-  push.disabled=busy;list.disabled=busy;
+  push.disabled=busy;list.disabled=busy;$('hwManualPush').disabled=busy;$('hwManualPull').disabled=busy;
   for(const b of output.querySelectorAll('button'))b.disabled=busy;
  }
  function error(e){
@@ -5045,6 +5085,30 @@ if(AppProfile.staging){
    output.append(sect);
   }
  }
+ $('hwManualPush').addEventListener('click',()=>op(async()=>{
+  const r=await dbGet('guide:manualPdf');if(!r?.manual)throw Error('現調ガイドから先に原本PDFを登録してください。');
+  const m=r.manual;if(!confirm('原本PDF「'+m.name+'」を接続先 '+session.email+' の非公開Drive領域に保存しますか？'))return;
+  set('原本PDFを確認しています…');const rows=await HWDriveSync.listManual(session);
+  if(rows.some(f=>f.appProperties.digest===m.digest)){set('同じ原本PDFがDriveにあります。');return;}
+  await HWDriveSync.addManual(session,m);set('原本PDFをDriveに保存しました。別端末で「Driveの原本PDFを取得」を押してください。');
+ }));
+ $('hwManualPull').addEventListener('click',()=>op(async()=>{
+  set('Driveの原本PDFを確認しています…');const rows=await HWDriveSync.listManual(session);
+  if(!rows.length){set('Driveに原本PDFがありません。');return;}
+  output.replaceChildren();
+  for(const f of rows){
+   const el=document.createElement('div'), nm=document.createElement('p'), b=document.createElement('button');
+   nm.textContent=f.name+'（'+(Number(f.size)/1024/1024).toFixed(1)+'MB・'+dateLabel(f.createdTime)+'）'; b.type='button';b.textContent='この原本PDFを端末に保存';
+   b.addEventListener('click',()=>op(async()=>{
+    const old=await dbGet('guide:manualPdf');if(old?.manual?.digest===f.appProperties.digest){set('この原本PDFは端末に保存済みです。');return;}
+    if(old?.manual&&!confirm('この端末の閲覧用原本を切り替えますか？ 図面は変更しません。'))return;
+    set('原本PDFを取得しています…');const manual=await HWDriveSync.getManual(session,f);
+    await dbPut({key:'guide:manualPdf',kind:'guideManual',manual});set('原本PDFを端末に保存しました。現調ガイドからオフラインで開けます。');
+   }));
+   el.append(nm,b);output.append(el);
+  }
+  set('保存する原本PDFを選んでください。');
+ }));
  list.addEventListener('click',()=>op(async()=>{
   set('Driveの控えを読んでいます…');const rows=await HWDriveSync.list(session);
   showVersions(rows);set(rows.atLimit?'新しい控えを最大150版まで表示しています。この試験版では追加送信できません。':'開く版を選んでください。表示中の図面は端末に残ります。');
