@@ -56,10 +56,11 @@ const HWHearing=(()=>{
    if(readValue(cells.get('X37'),strings)!==revision||!readValue(cells.get('B3'),strings).includes('事前ヒヤリングシート')||!el(doc,'mergeCell').some(x=>a(x,'ref')==='O36:X36')||!el(doc,'pageSetup').some(x=>a(x,'orientation')==='landscape'))throw Error('「'+name+'」は対応するRev.20260420の原本ではありません。書式は変更していません。');
    for(const ref of inputIds){const cell=cells.get(ref);if(!cell||el(cell,'f').length||(types[ref]==='bool'&&a(cell,'t')!=='b'))throw Error('「'+name+'」の入力欄 '+ref+' が原本と一致しません。');}
    const original=Object.fromEntries(inputIds.map(ref=>[ref,format(readValue(cells.get(ref),strings),types[ref])]));
-   sheets.push({name,path,raw,original});
+   sheets.push({name,path,raw,doc,original});
   }
   if(new Set(sheets.map(s=>s.name)).size!==sheets.length)throw Error('店舗タブが重複しています。');
-  return{pack,bookRaw,sheets,file};
+  const styles=xml(await HWExcel.read(pack,'xl/styles.xml'));
+  return{pack,bookRaw,sheets,file,strings,styles};
  }
  function values(sheet,changes){return {...sheet.original,...(changes?.[sheet.name]||{})};}
  function report(v){
@@ -113,6 +114,13 @@ const HWHearing=(()=>{
   if(map[v?.E19])for(const id of Object.values(map))out[id]=id===map[v.E19]?'1':'0';
   return out;
  }
- return{revision,types,inputIds,categories,dayCols,hourRef,open,values,report,make,normalized,matchingTab,fromSurvey};
+ function preview(w,sheet,edits){
+  const v=values(sheet,edits),r=report(v),out={...v};
+  r.sums.forEach((s,i)=>{out[dayCols[i]+'35']=s.total;out[['P','R','T','V','X'][i]+'35']=s.ok||!s.max?'':'不一致';});
+  for(const [i,c] of ['D','F','H','J','L'].entries()){const source=el(sheet.doc,'c').find(n=>a(n,'r')===dayCols[i]+'16');const label=readValue(source,w.strings);out[c+'22']=label;out[dayCols[i]+'22']=label;}
+  for(const ref of inputIds)if(types[ref]==='bool')out[ref]=v[ref]==='1'?'☑':'☐';
+  return{doc:sheet.doc,styles:w.styles,strings:w.strings,area:'B1:X37',fields:new Set(inputIds),values:out,missing:r.missingRefs,heading:sheet.name+'：ヒヤリングの入力プレビュー'};
+ }
+ return{preview,revision,types,inputIds,categories,dayCols,hourRef,open,values,report,make,normalized,matchingTab,fromSurvey};
 })();
 if(typeof module!=='undefined'&&module.exports)module.exports=HWHearing;

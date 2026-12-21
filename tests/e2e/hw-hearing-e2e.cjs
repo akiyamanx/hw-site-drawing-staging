@@ -45,6 +45,10 @@ const records=[],token='test-only-token',cors={'access-control-allow-origin':'*'
  await phone.locator('#hearingClose').click();await phone.locator('#hearingDialog').waitFor({state:'hidden'});
  await phone.reload();await phone.locator('#homeNew').click();await hearing(phone);await phone.locator('#hearingStatus').getByText('保存済みの原本と入力内容を開きました。').waitFor();assert.equal(await phone.locator('#hearing_T6').inputValue(),'試験・店舗A');
  const review=phone.getByRole('checkbox',{name:'店舗に事前記載の内容を確認済み'});await review.check();await phone.locator('#hearing_T6').fill('試験・店舗A修正');assert.equal(await review.isChecked(),false);await phone.locator('#hearing_T6').fill('試験・店舗A');
+ await phone.locator('#hearingPreview').click();await phone.locator('#sheetPreview [data-cell=T6]').waitFor();
+ assert.equal(await phone.locator('#sheetPreview [data-cell=T6]').textContent(),'試験・店舗A');
+ assert.equal(await phone.locator('#sheetPreview [data-cell=O35]').textContent(),'30');
+ await phone.locator('#sheetPreviewClose').click();
  const download=phone.waitForEvent('download');phone.once('dialog',d=>d.accept());await phone.locator('#hearingExport').click();await (await download).saveAs(output);
  await phone.locator('#hearingClose').click();await sync(phone);phone.once('dialog',d=>d.accept());await phone.locator('#hwHearingPush').click();await phone.getByText('全店舗のヒヤリング控えをDriveに保存しました。').waitFor();assert.equal(records.length,1);
  await sync(tablet);await tablet.locator('#hwHearingPull').click();await tablet.getByRole('button',{name:'この控えを端末に保存'}).click();await tablet.getByText('全店舗のヒヤリング控えを端末に保存しました。',{exact:false}).waitFor();await tablet.locator('#hwSyncClose').click();await hearing(tablet);

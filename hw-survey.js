@@ -94,7 +94,8 @@ const HWSurvey=(()=>{
   let staffChoices=[];
   if(regulation&&rev===revision){try{const r=await readTab(regulation);staffChoices=[...r.cells].filter(([ref])=>/^A[0-9]+$/.test(ref)).map(([,cell])=>originalValue(cell,strings)).filter(v=>v.trim());}catch{}}
 
-  return {pack,first,last,strings,rev,staffChoices,tabIndex:tabs.indexOf(submitTab),bookRaw};
+  const styles=xml(await HWExcel.read(pack,'xl/styles.xml'));
+  return {pack,first,last,strings,styles,rev,staffChoices,tabIndex:tabs.indexOf(submitTab),bookRaw};
  }
  function sampleValues(w){
   return Object.fromEntries(list.map(([ref,,type])=>{
@@ -221,5 +222,10 @@ const HWSurvey=(()=>{
   if(view!==w.bookRaw)changes.set('xl/workbook.xml',view);
   return HWExcel.patch(w.pack,changes);
  }
- return{fields,revision,open,sampleValues,make,choices,fieldControl,setControlValue};
+ function preview(w,values,drawing){
+  const slots=new Set(list.map(([ref])=>ref)),out={};
+  for(const [ref] of list)if(Object.hasOwn(values,ref)||defaultsToClear.has(ref))out[ref]=values[ref]??'';
+  return{doc:w.last.doc,styles:w.styles,strings:w.strings,area:'A1:AB54',fields:slots,values:out,missing:[...slots].filter(ref=>!String(values[ref]??'').trim()),drawing,emptyDrawing:!drawing,heading:'現地調査票：いまの入力プレビュー'};
+ }
+ return{fields,revision,open,sampleValues,make,choices,fieldControl,setControlValue,preview};
 })();

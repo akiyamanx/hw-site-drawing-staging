@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>COCOMI現調図 v1.84</title>
+<title>COCOMI現調図 v1.85</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0a9396">
 <meta name="mobile-web-app-capable" content="yes">
@@ -517,11 +517,11 @@ const AppProfile = (() => {
     if (!staging || typeof document === "undefined") return;
     const title = document.title || "";
     if (title && title.indexOf("（お試し）") === -1) {
-      document.title = title.replace("COCOMI現調図", "COCOMI現調図（お試し）").replace(/\bv1\.84\b/, "v1.84-stg");
+      document.title = title.replace("COCOMI現調図", "COCOMI現調図（お試し）").replace(/\bv1\.85\b/, "v1.85-stg");
     }
     const h1 = document.querySelector(".brandBlock h1");
     if (h1 && h1.textContent.indexOf("（お試し）") === -1) {
-      h1.textContent = h1.textContent.replace("COCOMI現調図", "COCOMI現調図（お試し）").replace(/\bv1\.84\b/, "v1.84-stg");
+      h1.textContent = h1.textContent.replace("COCOMI現調図", "COCOMI現調図（お試し）").replace(/\bv1\.85\b/, "v1.85-stg");
     }
     const app = document.querySelector("#homeGate .mg-app");
     if (app && app.textContent.indexOf("（お試し）") === -1) {
@@ -589,7 +589,7 @@ const AppProfile = (() => {
 
 <div class="card topBar">
   <div class="brandBlock">
-    <h1>COCOMI現調図 v1.84</h1>
+    <h1>COCOMI現調図 v1.85</h1>
     <div class="note">Sペン/1本指＝作図・編集 ／ 2本指＝拡大縮小・図面移動 ／ 倍率表示をタップ＝倍率選択</div>
     <button type="button" class="home-back-btn" id="homeBackBtn">← ホーム</button>
   </div>
@@ -1157,6 +1157,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
   <button id="guideHearingOpen" type="button">📝 ヒヤリングシート</button>
  </div></div>
  <details id="guideNavPanel"><summary id="guideNavSummary">工程一覧・移動</summary><nav id="guideNav" aria-label="現調の工程"></nav></details>
+ <button id="guideSheetPreview" type="button">👁 現調票の入力プレビュー</button>
  <h2 id="guideStepTitle"></h2>
  <div id="guideBody"></div><div id="guidePending"></div>
  <footer class="guide-footer"><button id="guidePrev" type="button">← 前の工程</button><button id="guideNext" type="button">次の工程 →</button><button id="guideToSurvey" type="button">保存して現調票へ</button><p id="guideSaveStatus" role="status"></p></footer>
@@ -1167,7 +1168,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
  <div class="hearing-actions"><button id="hearingChoose" type="button">ヒヤリング原本Excelを選ぶ</button><button id="hearingRestore" type="button" hidden>直前の控えを開く</button><input id="hearingFile" type="file" accept=".xlsx" hidden><button id="hearingApplySurvey" type="button" disabled>この店舗の現調票から反映</button></div>
  <nav id="hearingTabs" aria-label="店舗タブ"></nav>
  <div id="hearingCheck" aria-live="polite"></div><div id="hearingBody"></div>
- <footer class="hearing-footer"><p id="hearingStatus" role="status"></p><button id="hearingExport" type="button" disabled>全店舗まとめてExcel出力</button></footer>
+ <footer class="hearing-footer"><p id="hearingStatus" role="status"></p><button id="hearingPreview" type="button" disabled>👁 この店舗の入力プレビュー</button><button id="hearingExport" type="button" disabled>全店舗まとめてExcel出力</button></footer>
 </dialog>
 <dialog id="guideDocsDialog" aria-labelledby="guideDocsTitle">
  <div class="survey-head"><h2 id="guideDocsTitle">現場資料</h2><button id="guideDocsClose" type="button">ガイドに戻る</button></div>
@@ -1195,12 +1196,13 @@ https://github.com/nodeca/pako/blob/main/LICENSE
  </div>
  <p>別端末から受け取る場合は「端末間の同期」→「Driveの原本PDFを取得」を使ってください。図面とは別に保存します。</p>
 </dialog>
-<link rel="stylesheet" href="hw-guide.css?v=1.84">
+<link rel="stylesheet" href="hw-guide.css?v=1.85">
 <dialog id="surveyDialog" aria-labelledby="surveyTitle">
  <div class="survey-head survey-sticky"><h2 id="surveyTitle">⑥ HW現地調査票（試験）</h2><div class="survey-actions"><button id="surveyToGuide" type="button">↔ ガイドに戻る</button><button id="surveyClose" type="button">保存して図面へ</button></div></div>
  <p>調査票の記入内容はこの図面の下書きと一緒に保存されます。未測定は空欄、測定値のゼロは「0」で入力します。</p>
  <div class="survey-actions">
   <button id="surveyPrefill" type="button">事前資料から空欄を入力</button>
+  <button id="surveyLivePreview" type="button">👁 現調票の入力プレビュー</button>
   <button id="surveyChoose" type="button">⑥ Excel原本を選ぶ</button>
   <button id="surveyShowLayout" type="button">書式の見本を見る</button>
   <button id="surveyShowExample" type="button" aria-expanded="false" aria-controls="surveyExample" disabled>記入例（文字）</button>
@@ -1211,6 +1213,13 @@ https://github.com/nodeca/pako/blob/main/LICENSE
  <div id="surveyFields"></div>
  <div class="survey-foot"><p id="surveyStatus" role="status">この試験では Rev.20260418 の原本を使います。Excelはアップロードしません。</p>
  <button id="surveyExport" type="button" disabled>提出用：図面＋現調票をExcelに書き出す</button></div>
+</dialog>
+<dialog id="sheetPreview" aria-labelledby="sheetPreviewTitle">
+ <header class="survey-head"><h2 id="sheetPreviewTitle"></h2><button id="sheetPreviewClose" type="button">閉じる</button></header>
+ <p class="guide-hint">原本のセル配置で見る簡易プレビュー。色・ロゴ・印刷時の見た目はExcelの印刷プレビューで確認してください。</p>
+ <div id="sheetPreviewTools" class="survey-actions"><button id="sheetPreviewFit" type="button">横幅に合わせる</button><button id="sheetPreviewMinus" type="button" aria-label="縮小">−</button><output id="sheetPreviewZoom"></output><button id="sheetPreviewPlus" type="button" aria-label="拡大">＋</button></div>
+ <p id="sheetPreviewState" role="status"></p><button id="sheetPreviewChoose" type="button" hidden>⑥ Excel原本を選ぶ</button>
+ <div id="sheetPreviewViewport" tabindex="0" aria-label="原本プレビュー。拡大時は指で左右に移動"><div id="sheetPreviewShell"></div></div>
 </dialog>
 <dialog id="surveyLayout" aria-labelledby="surveyLayoutTitle">
  <header class="survey-head">
@@ -1461,17 +1470,18 @@ const HWExcel=(()=>{
  return{open,read,patch,crc32,replaceScales,imageAnchor,exportDrawing};
 })();
 </script>
-<script src="hw-survey.js?v=1.84"></script>
-<script src="hw-guide.js?v=1.84"></script>
-<script src="hw-mail-transport.js?v=1.84"></script>
-<script src="hw-mail-source.js?v=1.84"></script>
-<script src="hw-request-parser.js?v=1.84"></script>
-<script src="hw-request-reader.js?v=1.84"></script>
-<script src="hw-source-read.js?v=1.84"></script>
-<script src="hw-hearing.js?v=1.84"></script>
-<script src="hw-hearing-ui.js?v=1.84"></script>
-<script src="hw-guide-ui.js?v=1.84"></script>
-<script src="hw-drive-sync.js?v=1.84"></script>
+<script src="hw-survey.js?v=1.85"></script>
+<script src="hw-guide.js?v=1.85"></script>
+<script src="hw-mail-transport.js?v=1.85"></script>
+<script src="hw-mail-source.js?v=1.85"></script>
+<script src="hw-request-parser.js?v=1.85"></script>
+<script src="hw-request-reader.js?v=1.85"></script>
+<script src="hw-source-read.js?v=1.85"></script>
+<script src="hw-sheet-preview.js?v=1.85"></script>
+<script src="hw-hearing.js?v=1.85"></script>
+<script src="hw-hearing-ui.js?v=1.85"></script>
+<script src="hw-guide-ui.js?v=1.85"></script>
+<script src="hw-drive-sync.js?v=1.85"></script>
 <script>
 (()=>{
 const NS='http://www.w3.org/2000/svg';
@@ -1668,9 +1678,9 @@ const catalog={
    acwith:{label:'ACWITH 浄水器 CR-ST1（詳細図）',name:'ACWITH浄水器',kind:'acwith',formalId:'acwith_cr_st1',w:2.0,h:2.07,pos:'bottom',fontSize:.3},
    ondaWj1a:{label:'給水栓ソケット 20A×R3/4（WJ1A-2020-S）',name:'給水栓ソケット',kind:'ondaWj1a',formalId:'onda_wj1a_2020s',w:1.6,h:1.64,pos:'bottom',fontSize:.26},
    ondaWpt1a:{label:'同径チーズ 20A（WPT1A-20-S）',name:'同径チーズ',kind:'ondaWpt1a',formalId:'onda_wpt1a_20s',w:1.6,h:1.61,pos:'bottom',fontSize:.26},
-   ondaWpl3a:{label:'同径エルボ 20A（WPL3A-20-S）',name:'同径エルボ',kind:'ondaWpl3a',formalId:'onda_wpl3a_20s',w:1.5,h:1.84,pos:'bottom',fontSize:.26},
+   ondaWpl3a:{label:'同径エルボ 20A（WPL3A-20-S）',name:'同径エルボ',kind:'ondaWpl3a',formalId:'onda_wpl3a_20s',w:1.5,h:1.85,pos:'bottom',fontSize:.26},
    ondaOt080:{label:'砲金プラグ R3/4（OT-080）',name:'砲金プラグ',kind:'ondaOt080',formalId:'onda_ot080',w:1.3,h:1.12,pos:'bottom',fontSize:.26},
-   nippoPdj3:{label:'日邦バルブ 3連ヘッダー（PDジョイント3口・エルボ型）',name:'日邦 3連ヘッダー',kind:'nippoPdj3',formalId:'nippo_pdj3l',w:2.6,h:1.84,pos:'bottom',fontSize:.26}
+   nippoPdj3:{label:'日邦バルブ 3連ヘッダー（PDジョイント3口・エルボ型）',name:'日邦 3連ヘッダー',kind:'nippoPdj3',formalId:'nippo_pdj3l',w:2.6,h:1.85,pos:'bottom',fontSize:.26}
   }
  },
  electrical:{
@@ -4831,6 +4841,7 @@ const surveyBtn=document.getElementById('openSurvey'), surveyDialog=document.get
 let openSurveyForm=()=>{};
 if(AppProfile.staging){
  surveyBtn.hidden=false;
+ HWSheetPreview.install();
  const $=id=>document.getElementById(id);
  // Store a reference image separately from all drafts. This record is loaded only on this device.
  const layout=$('surveyLayout'), paper=$('surveyLayoutPaper'), layoutImage=$('surveyLayoutImage');
@@ -4968,6 +4979,28 @@ if(AppProfile.staging){
   else info.textContent='自動保存できませんでした。入力を控えてから閉じてください。Escで閉じられます。';
  });
  surveyDialog.addEventListener('cancel',e=>{if(busy)e.preventDefault();else{updateValues();rememberSurvey();scheduleAutosave()}});
+ function setSurveyMaster(m){
+  master=m;$('surveyShowExample').disabled=false;const dl=$('surveyStaffList');
+  dl.replaceChildren(...m.staffChoices.map(v=>{const o=node('option');o.value=v;return o;}));
+  submit.disabled=m.rev!==HWSurvey.revision;
+ }
+ const surveyPreviewKey='survey:preview-original';
+ async function showLivePreview(){
+  const title='現地調査票：いまの入力プレビュー';
+  if(!master){
+   HWSheetPreview.notice(title,'この端末の原本を確認中…');
+   try{const rec=await dbGet(surveyPreviewKey);if(rec?.blob)setSurveyMaster(await HWSurvey.open(new File([rec.blob],rec.name)));}catch{}
+   if(!$('sheetPreview').open)return;
+  }
+  if(!master||master.rev!==HWSurvey.revision){HWSheetPreview.notice(title,'最初の1回だけ4月版の⑥ Excel原本を選んでください。原本はこの端末に保存されます。',true);return;}
+  try{
+   const hasPlan=objects.length||walls.length||doors.length;
+   HWSheetPreview.render(HWSurvey.preview(master,projectMeta.hwSurvey06||{},hasPlan?buildExcelSvg():null));
+  }catch(e){HWSheetPreview.notice(title,'表示できません：'+e.message);}
+ }
+ $('surveyLivePreview').addEventListener('click',()=>{updateValues();showLivePreview()});
+ $('guideSheetPreview').addEventListener('click',showLivePreview);
+ $('sheetPreviewChoose').addEventListener('click',()=>fileInput.click());
  $('surveyChoose').addEventListener('click',()=>fileInput.click());
  fileInput.addEventListener('change',async()=>{
   const f=fileInput.files?.[0], turn=++selection;fileInput.value='';
@@ -4975,10 +5008,11 @@ if(AppProfile.staging){
   master=null;resetPreview();submit.disabled=true;$('surveyShowExample').disabled=true;info.textContent='Excel原本を確認しています…';
   try{
    const m=await HWSurvey.open(f);if(turn!==selection)return;
-   master=m;$('surveyShowExample').disabled=false;const dl=$('surveyStaffList');dl.replaceChildren(...m.staffChoices.map(v=>{const o=node('option');o.value=v;return o;}));
-   submit.disabled=m.rev!==HWSurvey.revision;
+   setSurveyMaster(m);
    info.textContent=submit.disabled?'見本は読めますが、この原本の版は出力対象外です。':'原本を確認しました（'+m.rev+'）。見本の値は転記しません。';
-  }catch(e){if(turn===selection)info.textContent=e.message}
+   if(m.rev===HWSurvey.revision){try{await dbPut({key:surveyPreviewKey,kind:'surveyReference',name:f.name,blob:f});}catch{}}
+   if(turn===selection&&$('sheetPreview').open)await showLivePreview();
+  }catch(e){if(turn===selection){info.textContent=e.message;if($('sheetPreview').open)HWSheetPreview.notice('現地調査票：いまの入力プレビュー',e.message,true)}}
  });
  $('surveyShowExample').addEventListener('click',()=>{
   if(!master)return;

@@ -42,8 +42,11 @@ if(!master)throw Error('Set HW_SURVEY_MASTER to a private Rev.20260418 template 
  await open();
  assert.equal(await p.locator('#survey_N20').inputValue(),'0');
  assert.equal(await p.locator('#survey_N21').inputValue(),'');
- await p.locator('#surveyTemplate').setInputFiles(master);
- await p.waitForFunction(()=>!document.querySelector('#surveyExport').disabled);
+ await p.locator('#surveyLivePreview').click();await p.locator('#sheetPreview [data-cell=N19]').waitFor();
+ assert.equal(await p.locator('#sheetPreview [data-cell=N19]').textContent(),'12.6');
+ assert.equal(await p.locator('#sheetPreview [data-cell=N20]').textContent(),'0');
+ assert.equal(await p.locator('#sheetPreview [data-cell=N21]').getAttribute('data-entry'),'missing');
+ await p.locator('#sheetPreviewPlus').click();await p.locator('#sheetPreviewClose').click();
  const [fileChooser]=await Promise.all([p.waitForEvent('filechooser'),p.locator('#surveyChoose').click()]);
  await fileChooser.setFiles(master);
  await p.waitForFunction(()=>!document.querySelector('#surveyExport').disabled);
@@ -61,6 +64,8 @@ if(!master)throw Error('Set HW_SURVEY_MASTER to a private Rev.20260418 template 
  console.log('draw:',await p.locator('#status').textContent());
  await open();
  await ctx.setOffline(true);
+ await p.locator('#surveyLivePreview').click();await p.locator('#sheetPreview img[alt="現在の設置図"]').waitFor();
+ await p.locator('#sheetPreviewClose').click();
  const dl=p.waitForEvent('download',{timeout:12000});
  await p.locator('#surveyExport').click();
  try{const download=await dl;await download.saveAs(resolve(process.env.HW_SURVEY_TEST_OUTPUT||'/tmp/hw-survey-fixture-output.xlsx'));}

@@ -63,7 +63,7 @@ function installHWHearing({read,write,readPrevious,writePrevious,project,survey}
  function grid(items){const x=node('div',undefined,'hearing-grid');x.append(...items);return x}
  function render(){
   tabs.replaceChildren();content.replaceChildren();$('hearingCheck').replaceChildren();
-  $('hearingExport').disabled=!master||busy;$('hearingApplySurvey').disabled=!master||!current()||HWHearing.matchingTab(project(),master.sheets)!==selected||busy;
+  $('hearingPreview').disabled=!master||busy;$('hearingExport').disabled=!master||busy;$('hearingApplySurvey').disabled=!master||!current()||HWHearing.matchingTab(project(),master.sheets)!==selected||busy;
   if(!master){content.append(node('p','最初にメーカーのヒヤリングシートExcel原本を選んでください。'));return;}
   for(const s of master.sheets){const b=node('button',s.name);b.type='button';b.setAttribute('aria-pressed',String(s.name===selected));b.addEventListener('click',()=>{selected=s.name;render();dlg.scrollTop=0});tabs.append(b);}
   if(!current())return;
@@ -119,6 +119,7 @@ function installHWHearing({read,write,readPrevious,writePrevious,project,survey}
  });
  async function leave(){if(busy)return;if(await persist(false))dlg.close();else status.textContent='保存できませんでした。再試行してください。'}
  $('hearingClose').addEventListener('click',leave);dlg.addEventListener('cancel',e=>{e.preventDefault();leave()});
+ $('hearingPreview').addEventListener('click',()=>{if(!busy&&current())HWSheetPreview.render(HWHearing.preview(master,current(),record.edits))});
  $('hearingExport').addEventListener('click',async()=>{
   if(busy||!master)return;
   const remaining=master.sheets.map(s=>({name:s.name,reviewed:record.reviewed[s.name]===true,...HWHearing.report(HWHearing.values(s,record.edits))})).filter(r=>r.missing.length||r.warn.length||!r.reviewed);
