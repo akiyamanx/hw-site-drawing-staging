@@ -90,3 +90,42 @@
 .guide-mail-result{border-top:1px solid #a5b8c9;padding:8px 0;overflow-wrap:anywhere}
 
 #guideDocsReadResults:not(:empty){padding:9px;margin:9px 0;border:1px solid #b1c7d9;border-radius:8px;background:#f5fafb;overflow-wrap:anywhere}
+
+/* Hearing edit screen, optimized for the phone rather than reproducing the Excel layout on screen. */
+.guide-doc-buttons #guideManualOpen{grid-column:auto}
+#hearingDialog{box-sizing:border-box;width:min(820px,calc(100vw - 16px));max-height:94dvh;overflow:auto;padding:12px;border-radius:14px;border:1px solid #9daebd;background:#f3f7fb;color:#172f40;line-height:1.5}
+#hearingDialog::backdrop{background:#102539b0}
+#hearingDialog button,#hearingDialog input,#hearingDialog textarea{font:inherit;font-size:16px;box-sizing:border-box}
+#hearingDialog button{min-height:44px;padding:8px 10px;border:1px solid #92b6cb;border-radius:8px;background:#fff;color:#164b72;cursor:pointer}
+#hearingDialog button:disabled{opacity:.5}
+.hearing-head,.hearing-actions{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.hearing-head{position:sticky;top:-12px;z-index:3;background:#f3f7fb;padding:7px 0}
+.hearing-head h2{margin:0;font-size:20px}
+.hearing-actions{justify-content:flex-start;margin:8px 0}
+#hearingTabs{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+#hearingTabs button[aria-pressed=true],#hearingExport{background:#125178!important;color:#fff!important;font-weight:700}
+#hearingCheck:not(:empty){border:1px solid #c9a459;background:#fff7e6;border-radius:10px;padding:9px}
+#hearingCheck p{font-size:14px;margin:4px 0;overflow-wrap:anywhere}
+.hearing-card{background:#fff;border:1px solid #b7cbd9;border-radius:12px;padding:12px;margin:10px 0}
+.hearing-card h3,.hearing-card h4{margin:0 0 8px}
+.hearing-help{font-size:14px;color:#40586b;margin:6px 0}
+.hearing-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,130px),1fr));gap:8px}
+.hearing-field{display:block;font-size:14px;font-weight:600;overflow-wrap:anywhere}
+.hearing-field input,.hearing-field textarea{display:block;width:100%;min-height:44px;border:1px solid #97acbc;border-radius:8px;padding:7px;background:#fffef2;color:#173247}
+.hearing-field textarea{min-height:82px}
+.hearing-check-choice{display:flex;align-items:center;gap:8px;border:1px solid #b4c8d6;padding:8px;border-radius:8px;background:#f8fbfd;min-height:44px}
+.hearing-check-choice input{width:22px;height:22px;accent-color:#126c65}
+.hearing-usage{padding:9px 0;border-bottom:1px solid #d1dce4}
+.hearing-table-wrap{overflow:auto;margin-top:8px}
+.hearing-table-wrap table{border-collapse:collapse;table-layout:fixed;width:560px}
+.hearing-table-wrap th,.hearing-table-wrap td{border:1px solid #c0d0da;text-align:center;padding:4px;font-size:13px}
+.hearing-table-wrap th{background:#e5eff5;position:sticky;left:0;z-index:1}
+.hearing-table-wrap input{text-align:center;padding:3px!important}
+.hearing-table-wrap td[data-ok=no]{background:#ffe2bd}.hearing-table-wrap td[data-ok=yes]{background:#dff3e5}
+.hearing-footer{position:sticky;bottom:-12px;background:#f3f7fb;padding:7px 0;z-index:2;border-top:1px solid #b8cbd9}
+.hearing-footer p{font-size:13px;margin:3px 0}
+#hearingExport{width:100%}
+
+#hearingDialog [hidden]{display:none!important}
+.hearing-field input,.hearing-field textarea{background:#fff}
+.hearing-field[data-needed=yes] input,.hearing-field[data-needed=yes] textarea{background:#fff3b8;border-color:#b58c30}

@@ -43,6 +43,35 @@ const HWDriveSync=(()=>{
   return v;
  }
 
+ const hearingMarker='hw-field-hearing-stg-1',maxHearing=4*1024*1024,hearingMime='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+ async function prepareHearing(blob,name){
+  if(!(blob instanceof Blob)||blob.size<4||blob.size>maxHearing)throw Error('4MB以下のヒヤリングExcelを選んでください。');
+  const buf=await blob.arrayBuffer(),bytes=new Uint8Array(buf);
+  if(![80,75,3,4].every((n,i)=>bytes[i]===n))throw Error('Excel形式の原本ではありません。');
+  const digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',buf)),n=>n.toString(16).padStart(2,'0')).join('');
+  const filename=String(name||'ヒヤリングシート.xlsx').replace(/[\u0000-\u001f\u007f\/\\]/g,'_').slice(0,160);
+  return{blob:new Blob([buf],{type:hearingMime}),name:/\.xlsx$/i.test(filename)?filename:filename+'.xlsx',digest};
+ }
+ function validHearing(f){return idOK(f?.id)&&f.appProperties?.layout===hearingMarker&&hashOK(f.appProperties.digest)&&Number(f.size)>3&&Number(f.size)<=maxHearing&&typeof f.name==='string';}
+ async function listHearing(config){
+  const p={spaces:'appDataFolder',q:"trashed = false and appProperties has { key='layout' and value='"+hearingMarker+"' }",orderBy:'createdTime desc',pageSize:'100',fields:'nextPageToken,files('+fields+')'};
+  const data=await request(config,host+'/drive/v3/files?'+query(p));if(!Array.isArray(data.files))throw Error('ヒヤリング控えの一覧を取得できません。');return data.files.filter(validHearing);
+ }
+ async function addHearing(config,hearing){
+  const v=await prepareHearing(hearing.blob,hearing.name),boundary='hw_hearing_'+crypto.randomUUID();
+  const metadata={name:v.name,parents:['appDataFolder'],mimeType:hearingMime,appProperties:{layout:hearingMarker,digest:v.digest}};
+  const body=new Blob(['--'+boundary+'\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n'+JSON.stringify(metadata)+'\r\n--'+boundary+'\r\nContent-Type: '+hearingMime+'\r\n\r\n',v.blob,'\r\n--'+boundary+'--\r\n']);
+  return request(config,host+'/upload/drive/v3/files?'+query({uploadType:'multipart',fields}),{method:'POST',headers:{'Content-Type':'multipart/related; boundary='+boundary},body});
+ }
+ async function getHearing(config,f){
+  if(!validHearing(f))throw Error('このヒヤリング控えは取得できません。');
+  const res=await call(config,host+'/drive/v3/files/'+encodeURIComponent(f.id)+'?alt=media');if(Number(res.headers.get('Content-Length'))>maxHearing||!res.body)throw Error('ヒヤリング控えが大きすぎます。');
+  const reader=res.body.getReader(),parts=[];let len=0;
+  try{while(true){const r=await reader.read();if(r.done)break;len+=r.value.length;if(len>maxHearing)throw Error('ヒヤリング控えが大きすぎます。');parts.push(r.value)}}catch(e){await reader.cancel().catch(()=>{});throw e}
+  const v=await prepareHearing(new Blob(parts,{type:hearingMime}),f.name);
+  if(v.digest!==f.appProperties.digest)throw Error('ヒヤリング控えが一致しないため保存しませんでした。');return v;
+ }
+
  const hash=async s=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',enc.encode(s))),n=>n.toString(16).padStart(2,'0')).join('');
  const query=(p)=>new URLSearchParams(p).toString();
  const authError=()=>Object.assign(Error('Googleとの接続が切れました。もう一度つないでください。'),{needsLogin:true});
@@ -149,5 +178,5 @@ const HWDriveSync=(()=>{
   if(await hash(String(pkg.meta.id))!==file.appProperties.project)throw Error('図面の識別情報が一致しません。');
   return pkg;
  }
- return{prepare,authorize,clientOK,list,prepareDraft,add,get,prepareManual,listManual,addManual,getManual};
+ return{prepare,authorize,clientOK,list,prepareDraft,add,get,prepareManual,listManual,addManual,getManual,prepareHearing,listHearing,addHearing,getHearing};
 })();
