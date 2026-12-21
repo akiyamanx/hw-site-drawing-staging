@@ -21,9 +21,13 @@ function installHWGuide({getMeta,save,queueSave,readRef,writeRef,openSurvey,hasD
     const p=HWGuide.progress(state);progress.max=p.total;progress.value=p.done;
     counter.textContent=p.done+' / '+p.total+' 確認済・理由付対象外';
     [...nav.children].forEach((b,i)=>{
-      const v=HWGuide.progress(state,HWGuide.steps[i][2]);b.textContent=(i+1)+' '+HWGuide.steps[i][1]+' '+v.done+'/'+v.total;
+      const v=HWGuide.progress(state,HWGuide.steps[i][2]);b.replaceChildren(node('strong',(i+1)+' '+HWGuide.steps[i][1]+' '+v.done+'/'+v.total),node('small',HWGuide.keyPoints[HWGuide.steps[i][0]][0],'guide-nav-key'));
       b.setAttribute('aria-current',i===state.step?'step':'false');
     });
+    const usage=body.querySelector('#guidePreUsageKey');
+    if(usage){usage.hidden=!extra().preUsage;usage.textContent=extra().preUsage||'';}
+    const flowKey=body.querySelector('#guideFlowKey');
+    if(flowKey){const flow=HWGuide.assessments(state,survey(),ref,'measure').find(r=>r.id==='flow');flowKey.dataset.result=flow.state;flowKey.textContent=flow.message;}
     const remain=HWGuide.summary(state,survey(),ref);
     pending.replaceChildren();
     if(state.step===HWGuide.steps.length-1){
@@ -67,6 +71,20 @@ function installHWGuide({getMeta,save,queueSave,readRef,writeRef,openSurvey,hasD
   function render(){
     body.replaceChildren();const [key,label,list]=HWGuide.steps[state.step];
     title.textContent='STEP '+(state.step+1)+' / '+HWGuide.steps.length+'　'+label;
+    const [headline,action,person,hold]=HWGuide.keyPoints[key];
+    const focal=node('section',undefined,'guide-keypoints');focal.id='guideKeyPoints';focal.setAttribute('aria-label','この工程の重要ポイント');
+    focal.append(node('h3','★ 重要ポイント：'+headline),node('p',action),
+      node('strong','確認する相手'),node('p',person),
+      node('strong','⚠ ここで要確認になる条件','guide-key-alert'),node('p',hold,'guide-key-alert'));
+    const criteria=HWGuide.stageCriteria(key,ref);
+    if(criteria)focal.append(node('p',criteria,'guide-key-criteria'));
+    if(key==='prep'){
+      const usage=node('p',undefined,'guide-key-criteria');usage.id='guidePreUsageKey';usage.hidden=!extra().preUsage;
+      focal.append(node('strong','この店舗の事前資料（想定・選定欄を参照）'),usage);
+    }
+    if(key==='measure'){const flow=node('p',undefined,'guide-key-criteria guide-assessment');flow.id='guideFlowKey';flow.setAttribute('aria-live','polite');focal.append(flow);}
+    if(key==='finish'&&ref?.details.handoff)focal.append(node('p',ref.details.handoff,'guide-key-criteria'));
+    body.append(focal);
     const hint=node('p',key==='photo'?'写真はスマホ・タブレットのカメラで撮影して保存してください。この欄はチェックと枚数記録のみで、画像そのものを添付しません。':'終わった項目は確認済へ。対象外・要確認は理由をメモして、未確認のまま次へ進むこともできます。','guide-hint');
     body.append(hint);
     const bySurvey=Object.fromEntries(HWGuide.measuring.map(f=>[f[0],f]));

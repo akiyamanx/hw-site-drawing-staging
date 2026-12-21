@@ -42,3 +42,6 @@ COCOMI WORKS シリーズの現場現調図アプリの**お試し版**です。
 ### v1.77 staging: original PDF
 - The guide opens a separate original-PDF viewer: import an unmodified PDF up to 20 MiB, keep it locally, and open or export it without changing the current drawing. Native browser PDF viewing or downloading depends on the device.
 - Explicit manual upload/download to the user's app-private Drive is separate from drawing drafts and uses the existing appData authorization. Original bytes are checked by SHA-256 and same-file uploads are deduplicated. No customer or manufacturer PDF is committed to this repository.
+
+### v1.78 staging: flow highlights
+Each stage has a prominent concise action, verification owner, escalation conditions, and numeric criteria from the loaded private reference. No draft-schema or sync changes.

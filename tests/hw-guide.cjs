@@ -52,3 +52,11 @@ test('preselection replacement is scoped to the current draft and unknown flow d
  assert.throws(()=>G.parsePreselection({schema:'COCOMIPreselection1',sites:[{preSite:'架空',required:'#VALUE!'}]}));
  assert.throws(()=>G.parsePreselection({schema:'COCOMIPreselection1',sites:[a,a]}));
 });
+
+test('all stages show action, counterpart and escalation conditions; thresholds come from reference',()=>{
+ for(const [key] of G.steps){assert.equal(G.keyPoints[key]?.length,4,key);assert.ok(G.keyPoints[key].every(Boolean));}
+ assert.match(G.keyPoints.prep[1],/洗濯機/);
+ assert.match(G.stageCriteria('route',{limits:{feed:13,out:27}}),/13m以内.*27m以内/);
+ assert.match(G.stageCriteria('route',null),/原本確認/);
+ assert.match(G.stageCriteria('photo',{minPhotos:17}),/17枚以上/);
+});

@@ -35,6 +35,28 @@ const HWGuide = (() => {
       ['customer','お客様への連絡事項・一次工事・責任者確認'],['contractor','施工業者向け連絡事項・要確認・別途見積を記録'],
       ['agreement','承認・変更時の再確認方法を記録'],['handoff','提出期限・写真・現調キットの返却段取りを確認']]]
   ];
+  // A short, general decision aid. Actual numerical limits still come from the private reference.
+  // Each entry: one-line flow label, action, counterpart, condition that needs escalation.
+  const keyPoints = {
+    prep:['接続先と台数を照合','営業が事前に聞き取った接続用途・台数を店舗で照合する。洗車機・高圧洗浄機・洗濯機など、純水にするものを一つずつ確認。使用回数と同時使用も念のため確認。','店舗責任者：接続希望と使い方／メーカー担当：事前選定の内容','候補と現場の希望が違う、必要流量が空欄・計算エラーならメーカーへ。仮選定を確定扱いにしない。'],
+    measure:['測定値で候補を判定','引込予定位置で測定口径を確認し、動水圧0.2 MPaの実測流量を最高水温時の必要流量と比較。水源・TDS・残留塩素も確認。井戸水は採水、復旧後は漏れ確認。','店舗責任者：水源・測定許可／メーカー担当：流量不足・採水の確認','流量不足・必要値不明・適切な口径で測れない場合は機種確定を保留し、メーカーへ相談。'],
+    size:['本体・タンク・ポンプの寸法','機種候補が決まってから3点の寸法、タンクの吐水口と保守余裕、屋外カバー・物置、送水ポンプの接続能力を確認。','メーカー担当：機種と仕様、接続先の上限／店舗：使えるスペース','仮機種未確定、置けない、接続先がポンプの能力を超える場合は配置・仕様の確定を保留。'],
+    layout:['安全・動線を優先して提案','洗車場と給排水に近い場所を優先。タンクとポンプは一緒に置き、床や漏水時の影響・通行・保守・排水条件を確認。現地に案を示す。','店舗責任者：置き場所、動線、排水先の合意／メーカー担当：例外工事','排水条件を満たさない、設置案に合意がない場合は確定しない。追加工事は別途相談。'],
+    route:['基本工事内か・切替を確認','各配管を実際のルートに沿って測り、接続機器の型式・口径・切替方法を確認。配管が通行や高所にかかる箇所も残す。','店舗責任者：通路と水道水への切替希望／メーカー担当：基本工事外の扱い','距離超過・接続先追加・高所や貫通が必要なら備考へ記録し、追加工事・再選定の要否を相談。'],
+    mark:['一次工事に伝わる位置と寸法','テープの印だけでなく固定基準からの寸法、穴あけ候補の壁材・厚み・下地、水栓位置、電源・分電盤を記録。','店舗責任者・一次工事担当：位置と日程／電気業者：電源・回路条件','下地や電源仕様が不明なら施工確定しない。現調で穴あけや電気工事はしない。'],
+    photo:['第三者が施工できる写真','全景、機器場所、給排水、既設接続、メーター、配電盤、マーキングと配管の始点から末端まで撮影。寸法・写真番号を対応させる。','店舗責任者：撮影許可／施工担当：写真から分かるか','必要枚数だけでなく撮影箇所が揃っているか。撮れない場合は理由を記録し、未確認とする。'],
+    finish:['提出前に承認と不足を確認','現調票と図面、実測・写真・備考を照合。お客様側の一次工事と施工担当向け注意を分けて記載。図面変更は改めて確認を取る。','店舗責任者：配置・変更の承認／メーカー担当：提出・不足・追加見積','未判定・未確認・承認待ちを残したまま完了扱いにしない。提出期限・写真・機材返却も確認。']
+  };
+  function stageCriteria(key,ref){
+    const l=ref?.limits||{};
+    const fmtLimit=(v,unit)=>typeof v==='number'&&Number.isFinite(v)?v+unit:'原本確認';
+    if(key==='measure')return '測定口径：'+fmtLimit(l.meterDiameter,'A以上')+' ／ 0.2 MPa実測流量 ≧ 最高水温時の必要流量';
+    if(key==='size')return 'タンク周囲：'+fmtLimit(l.tankClear,'cm以上');
+    if(key==='layout')return '排水勾配：'+fmtLimit(l.drainSlope,'%以上')+' ／ 吐出口と水面：'+fmtLimit(l.drainGap,'mm以上');
+    if(key==='route')return '給水→本体 '+fmtLimit(l.feed,'m以内')+' ／ 本体→タンク '+fmtLimit(l.pure,'m以内')+' ／ タンク→ポンプ '+fmtLimit(l.pump,'m以内')+' ／ 送水合計 '+fmtLimit(l.out,'m以内')+' ／ 排水 '+fmtLimit(l.waste,'m以内');
+    if(key==='photo'||key==='finish')return '必要写真：'+fmtLimit(ref?.minPhotos,'枚以上');
+    return '';
+  }
   // Generic work aids; the separately imported reference supplies manufacturer-specific criteria.
   // Tuple: ask / do, what to record, example (fictional).
   const prompts = {
@@ -208,7 +230,7 @@ const HWGuide = (() => {
     for(const r of assessments(s,survey,ref))if(r.state==='unknown'||r.state==='over')pending.push(r.label+'：'+r.message);
     return pending;
   }
-  const api={steps,prompts,measuring,preFields,extraFields,clean,parseReference,parsePreselection,applyPreselection,resolved,number,progress,summary,assessments};
+  const api={steps,keyPoints,stageCriteria,prompts,measuring,preFields,extraFields,clean,parseReference,parsePreselection,applyPreselection,resolved,number,progress,summary,assessments};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
   return api;
 })();

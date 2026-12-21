@@ -67,3 +67,12 @@
 #guideManualDialog::backdrop{background:#102539b0}
 #guideManualDialog a:not([hidden]){display:block;color:#124b72;background:#e5f3fa;border:1px solid #92b6cb;border-radius:8px;padding:12px;margin:8px 0;font-weight:700}
 #guideManualDialog [hidden]{display:none!important}
+
+.guide-keypoints{border:2px solid #b98023;border-radius:12px;background:#fff7e6;padding:12px;margin:8px 0 12px;overflow-wrap:anywhere}
+.guide-keypoints h3{font-size:18px;line-height:1.4;color:#69410d;margin-bottom:6px!important}
+.guide-keypoints strong{display:block;font-size:14px;margin-top:9px;color:#614208}
+.guide-keypoints p{font-size:15px;color:#273743;line-height:1.5}
+.guide-keypoints .guide-key-alert{color:#842b16}
+.guide-keypoints .guide-key-criteria{margin-top:8px!important;border-radius:8px;padding:8px;background:#fff;font-weight:650}
+.guide-nav-key{display:block;font-size:12px;font-weight:500;margin-top:3px;line-height:1.35}
+#guideNav button strong{display:block}
