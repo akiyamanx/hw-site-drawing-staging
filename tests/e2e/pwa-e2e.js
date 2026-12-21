@@ -101,7 +101,7 @@ function startServer() {
   const ctl = await page.evaluate(() => !!navigator.serviceWorker.controller);
   rec("再読込後にこのページを SW が制御している", ctl);
   const cacheNames = await page.evaluate(() => caches.keys());
-  rec("控え(キャッシュ)名はお試し版用 hwdraw-stg-v1.81-stg", cacheNames.length === 1 && cacheNames[0] === "hwdraw-stg-v1.81-stg", JSON.stringify(cacheNames));
+  rec("控え(キャッシュ)名はお試し版用 hwdraw-stg-v1.82-stg", cacheNames.length === 1 && cacheNames[0] === "hwdraw-stg-v1.82-stg", JSON.stringify(cacheNames));
   const cachedFiles = await page.evaluate(async () => {
     const keys = await caches.keys();
     const out = [];

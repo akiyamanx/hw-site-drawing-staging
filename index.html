@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>COCOMI現調図 v1.81</title>
+<title>COCOMI現調図 v1.82</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0a9396">
 <meta name="mobile-web-app-capable" content="yes">
@@ -508,11 +508,11 @@ const AppProfile = (() => {
     if (!staging || typeof document === "undefined") return;
     const title = document.title || "";
     if (title && title.indexOf("（お試し）") === -1) {
-      document.title = title.replace("COCOMI現調図", "COCOMI現調図（お試し）").replace(/\bv1\.81\b/, "v1.81-stg");
+      document.title = title.replace("COCOMI現調図", "COCOMI現調図（お試し）").replace(/\bv1\.82\b/, "v1.82-stg");
     }
     const h1 = document.querySelector(".brandBlock h1");
     if (h1 && h1.textContent.indexOf("（お試し）") === -1) {
-      h1.textContent = h1.textContent.replace("COCOMI現調図", "COCOMI現調図（お試し）").replace(/\bv1\.81\b/, "v1.81-stg");
+      h1.textContent = h1.textContent.replace("COCOMI現調図", "COCOMI現調図（お試し）").replace(/\bv1\.82\b/, "v1.82-stg");
     }
     const app = document.querySelector("#homeGate .mg-app");
     if (app && app.textContent.indexOf("（お試し）") === -1) {
@@ -580,7 +580,7 @@ const AppProfile = (() => {
 
 <div class="card topBar">
   <div class="brandBlock">
-    <h1>COCOMI現調図 v1.81</h1>
+    <h1>COCOMI現調図 v1.82</h1>
     <div class="note">Sペン/1本指＝作図・編集 ／ 2本指＝拡大縮小・図面移動 ／ 倍率表示をタップ＝倍率選択</div>
     <button type="button" class="home-back-btn" id="homeBackBtn">← ホーム</button>
   </div>
@@ -1172,7 +1172,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
  </div>
  <p>別端末から受け取る場合は「端末間の同期」→「Driveの原本PDFを取得」を使ってください。図面とは別に保存します。</p>
 </dialog>
-<link rel="stylesheet" href="hw-guide.css?v=1.81">
+<link rel="stylesheet" href="hw-guide.css?v=1.82">
 <dialog id="surveyDialog" aria-labelledby="surveyTitle">
  <div class="survey-head survey-sticky"><h2 id="surveyTitle">⑥ HW現地調査票（試験）</h2><div class="survey-actions"><button id="surveyToGuide" type="button">↔ ガイドに戻る</button><button id="surveyClose" type="button">保存して図面へ</button></div></div>
  <p>調査票の記入内容はこの図面の下書きと一緒に保存されます。未測定は空欄、測定値のゼロは「0」で入力します。</p>
@@ -1184,6 +1184,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
   <input id="surveyTemplate" type="file" accept=".xlsx" hidden>
  </div>
  <section id="surveyExample" tabindex="-1" hidden></section>
+ <p id="surveyJumpNotice" role="status" hidden></p>
  <div id="surveyFields"></div>
  <div class="survey-foot"><p id="surveyStatus" role="status">この試験では Rev.20260418 の原本を使います。Excelはアップロードしません。</p>
  <button id="surveyExport" type="button" disabled>図面＋調査票をExcelに出力（試験）</button></div>
@@ -1246,6 +1247,8 @@ https://github.com/nodeca/pako/blob/main/LICENSE
 #surveyDialog button:disabled{opacity:.55}
 .survey-sticky{position:sticky;top:-14px;z-index:3;background:#fff;padding:8px 0;border-bottom:1px solid #bdc9d3}
 #surveyToGuide{background:#e5f3fa;color:#124b72}
+.survey-grid label.survey-jump-target{outline:3px solid #148186;outline-offset:3px;border-radius:5px;background:#e8f7f6}
+.survey-jump-note{display:block;color:#105b62;font-size:.85em;font-weight:700}
 .survey-head,.survey-actions{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
 .survey-head h2{margin:0;font-size:1.25rem}
 .survey-actions{justify-content:flex-start}
@@ -1435,17 +1438,17 @@ const HWExcel=(()=>{
  return{open,read,patch,crc32,replaceScales,imageAnchor,exportDrawing};
 })();
 </script>
-<script src="hw-survey.js?v=1.81"></script>
-<script src="hw-guide.js?v=1.81"></script>
-<script src="hw-mail-transport.js?v=1.81"></script>
-<script src="hw-mail-source.js?v=1.81"></script>
-<script src="hw-request-parser.js?v=1.81"></script>
-<script src="hw-request-reader.js?v=1.81"></script>
-<script src="hw-source-read.js?v=1.81"></script>
-<script src="hw-hearing.js?v=1.81"></script>
-<script src="hw-hearing-ui.js?v=1.81"></script>
-<script src="hw-guide-ui.js?v=1.81"></script>
-<script src="hw-drive-sync.js?v=1.81"></script>
+<script src="hw-survey.js?v=1.82"></script>
+<script src="hw-guide.js?v=1.82"></script>
+<script src="hw-mail-transport.js?v=1.82"></script>
+<script src="hw-mail-source.js?v=1.82"></script>
+<script src="hw-request-parser.js?v=1.82"></script>
+<script src="hw-request-reader.js?v=1.82"></script>
+<script src="hw-source-read.js?v=1.82"></script>
+<script src="hw-hearing.js?v=1.82"></script>
+<script src="hw-hearing-ui.js?v=1.82"></script>
+<script src="hw-guide-ui.js?v=1.82"></script>
+<script src="hw-drive-sync.js?v=1.82"></script>
 <script>
 (()=>{
 const NS='http://www.w3.org/2000/svg';
@@ -1644,7 +1647,7 @@ const catalog={
    ondaWpt1a:{label:'同径チーズ 20A（WPT1A-20-S）',name:'同径チーズ',kind:'ondaWpt1a',formalId:'onda_wpt1a_20s',w:1.6,h:1.61,pos:'bottom',fontSize:.26},
    ondaWpl3a:{label:'同径エルボ 20A（WPL3A-20-S）',name:'同径エルボ',kind:'ondaWpl3a',formalId:'onda_wpl3a_20s',w:1.5,h:1.83,pos:'bottom',fontSize:.26},
    ondaOt080:{label:'砲金プラグ R3/4（OT-080）',name:'砲金プラグ',kind:'ondaOt080',formalId:'onda_ot080',w:1.3,h:1.12,pos:'bottom',fontSize:.26},
-   nippoPdj3:{label:'日邦バルブ 3連ヘッダー（PDジョイント3口・エルボ型）',name:'日邦 3連ヘッダー',kind:'nippoPdj3',formalId:'nippo_pdj3l',w:2.6,h:1.81,pos:'bottom',fontSize:.26}
+   nippoPdj3:{label:'日邦バルブ 3連ヘッダー（PDジョイント3口・エルボ型）',name:'日邦 3連ヘッダー',kind:'nippoPdj3',formalId:'nippo_pdj3l',w:2.6,h:1.82,pos:'bottom',fontSize:.26}
   }
  },
  electrical:{
@@ -4802,6 +4805,7 @@ excelTemplateFile.addEventListener('change',async()=>{
 });
 
 const surveyBtn=document.getElementById('openSurvey'), surveyDialog=document.getElementById('surveyDialog');
+let openSurveyForm=()=>{};
 if(AppProfile.staging){
  surveyBtn.hidden=false;
  const $=id=>document.getElementById(id);
@@ -4892,16 +4896,31 @@ if(AppProfile.staging){
   else delete projectMeta.hwSurvey06;
  }
  function resetPreview(){example.replaceChildren();example.hidden=true;$('surveyShowExample').setAttribute('aria-expanded','false')}
- surveyBtn.addEventListener('click',()=>{
+ openSurveyForm=(ref)=>{
   surveyBtn.closest('details')?.removeAttribute('open');
   for(const [ref,i] of inputs)HWSurvey.setControlValue(i,projectMeta.hwSurvey06?.[ref]??'');
   const place=surveyPositions.get(projectMeta.id);
   [...form.querySelectorAll(':scope > details')].forEach((d,i)=>d.open=place?.sections[i]??i<2);
   $('surveyPrefill').disabled=!projectMeta.hwGuide?.extra?.preSite;
-  resetPreview(); surveyDialog.showModal();surveyDialog.scrollTop=place?.top||0;
-  requestAnimationFrame(()=>{if(surveyDialog.open)surveyDialog.scrollTop=place?.top||0;});
-
- });
+  const target=inputs.get(ref),label=target?.closest('label');
+  form.querySelector('.survey-jump-target')?.classList.remove('survey-jump-target');form.querySelector('.survey-jump-note')?.remove();
+  const jumpNotice=$('surveyJumpNotice');jumpNotice.hidden=!label;
+  if(label){
+   target.closest('details').open=true;
+   const caption=label.firstChild.textContent;label.classList.add('survey-jump-target');
+   const mark=node('span','ガイドの対応欄');mark.className='survey-jump-note';label.prepend(mark);
+   jumpNotice.textContent='ガイドから移動：'+caption;
+  }
+  resetPreview();surveyDialog.showModal();
+  const position=()=>{
+   if(!surveyDialog.open)return;
+   if(!label){surveyDialog.scrollTop=place?.top||0;return;}
+   const box=surveyDialog.getBoundingClientRect(), header=surveyDialog.querySelector('.survey-sticky').getBoundingClientRect();
+   surveyDialog.scrollTop+=label.getBoundingClientRect().top-Math.max(box.top,header.bottom)-12;
+  };
+  position();requestAnimationFrame(position);
+ };
+ surveyBtn.addEventListener('click',()=>openSurveyForm());
  form.addEventListener('input',e=>{if(e.target.tagName!=='SELECT'){updateValues();scheduleAutosave()}});
  form.addEventListener('change',e=>{if(e.target.tagName==='SELECT'){updateValues();scheduleAutosave()}});
  $('surveyPrefill').addEventListener('click',async()=>{
@@ -4996,7 +5015,7 @@ if(AppProfile.staging){
 if(AppProfile.staging){
  document.getElementById('openHearing').hidden=false;
  installHWHearing({read:()=>dbGet('hearing:current'),write:record=>dbPut({...record,key:'hearing:current',kind:'hearingWorkbook'}),readPrevious:()=>dbGet('hearing:previous'),writePrevious:record=>dbPut({...record,key:'hearing:previous',kind:'hearingWorkbook'}),project:()=>projectMeta.name||projectMeta.hwSurvey06?.E11||'',survey:()=>projectMeta.hwSurvey06||{}});
- installHWGuide({getMeta:()=>projectMeta,save:()=>saveAutosave(true),queueSave:()=>scheduleAutosave(),readRef:async()=> (await dbGet('guide:reference'))?.ref,writeRef:ref=>dbPut({key:'guide:reference',kind:'guideReference',ref}),openSurvey:()=>surveyBtn.click(),hasDrawing:()=>!!(objects.length||walls.length||doors.length),setProjectName:name=>{projectMeta.name=name;syncProjectMetaUi()},getMailClient:()=>localStorage.getItem(AppProfile.storageKey('hwSyncClientId'))||''});
+ installHWGuide({getMeta:()=>projectMeta,save:()=>saveAutosave(true),queueSave:()=>scheduleAutosave(),readRef:async()=> (await dbGet('guide:reference'))?.ref,writeRef:ref=>dbPut({key:'guide:reference',kind:'guideReference',ref}),openSurvey:openSurveyForm,hasDrawing:()=>!!(objects.length||walls.length||doors.length),setProjectName:name=>{projectMeta.name=name;syncProjectMetaUi()},getMailClient:()=>localStorage.getItem(AppProfile.storageKey('hwSyncClientId'))||''});
 }
 
 if(AppProfile.staging){

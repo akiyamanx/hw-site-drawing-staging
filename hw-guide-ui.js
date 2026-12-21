@@ -196,6 +196,7 @@ function installHWGuide({getMeta,save,queueSave,readRef,writeRef,openSurvey,hasD
   }
   function inputField(id,label,type,kind='extra'){
     const l=node('label',label,'guide-field'),i=kind==='survey'?HWSurvey.fieldControl(id,id==='C46'?'memo':type,survey()[id]):node((type==='text'&&(/Note$/.test(id)||id==='preUsage'))?'textarea':'input');
+    if(kind==='survey')i.dataset.surveyRef=id;
     i.id='guide_'+id;i.autocomplete='off';i.spellcheck=false;i.maxLength=kind==='survey'?(id==='C46'?150:100):500;
     if(type==='number'||type==='integer'||!type)i.inputMode=type==='integer'?'numeric':'decimal';
     if(type==='date')i.type='date';
@@ -326,6 +327,10 @@ function installHWGuide({getMeta,save,queueSave,readRef,writeRef,openSurvey,hasD
         fields.append(node('p','数値条件だけの比較です。機器・施工・責任者承認は別途確認。','guide-hint'));
       }
       if(fields.children.length)card.append(fields);
+      if(fieldSets[id]?.length){
+        const jump=node('button','現調票のこの欄へ','guide-item-next');jump.type='button';
+        jump.addEventListener('click',()=>close(true,nearestSurveyField(card)));card.append(jump);
+      }
       const sl=node('label','③ 確認状況','guide-state-label');const sel=node('select');sel.id='guideCheck_'+id;sel.setAttribute('aria-label',label+' 確認状況');
       for(const st of ['','done','hold','na']){const op=node('option',statusLabel[st]);op.value=st;sel.append(op);}
       sel.value=state.checks[id]||'';sl.append(sel);card.append(sl);
@@ -351,9 +356,29 @@ function installHWGuide({getMeta,save,queueSave,readRef,writeRef,openSurvey,hasD
     if(busy||i<0||i>=HWGuide.steps.length)return;
     state.step=i;$('guideNavPanel').open=false;render();await flush();dlg.scrollTop=0;guidePositions.set(getMeta().id,{step:i,top:0});
   }
-  async function close(toSurvey=false){
+  let lastSurveyField;
+  body.addEventListener('focusin',e=>{if(e.target.dataset.surveyRef)lastSurveyField=e.target;});
+  function guideViewport(){
+    const box=dlg.getBoundingClientRect(),footer=dlg.querySelector('.guide-footer').getBoundingClientRect();
+    return {top:box.top,bottom:Math.min(box.bottom,footer.top)};
+  }
+  function nearestSurveyField(card){
+    const fields=[...card.querySelectorAll('[data-survey-ref]')],{top,bottom}=guideViewport();
+    const focused=fields.find(f=>(f===document.activeElement||f===lastSurveyField)&&f.getBoundingClientRect().bottom>top&&f.getBoundingClientRect().top<bottom);
+    return (focused||fields.find(f=>f.getBoundingClientRect().bottom>top&&f.getBoundingClientRect().top<bottom)||fields[0])?.dataset.surveyRef;
+  }
+  function visibleSurveyField(){
+    const {top,bottom}=guideViewport(),anchor=top+(bottom-top)*0.32;
+    if(body.contains(lastSurveyField||null)){const b=lastSurveyField.getBoundingClientRect();if(b.bottom>top&&b.top<bottom)return lastSurveyField.dataset.surveyRef;}
+    const cards=[...body.querySelectorAll('.guide-card')];
+    const card=cards.find(c=>{const b=c.getBoundingClientRect();return b.top<=anchor&&b.bottom>anchor;})||
+      cards.find(c=>{const b=c.getBoundingClientRect();return b.bottom>top&&b.top<bottom;});
+    return card?nearestSurveyField(card):undefined;
+  }
+  async function close(toSurvey=false,target){
+
     if(busy)return;busy=true;
-    try{if(!await flush())return;guidePositions.set(getMeta().id,{step:state.step,top:dlg.scrollTop});dlg.close();if(toSurvey)openSurvey();}finally{busy=false;}
+    try{if(!await flush())return;guidePositions.set(getMeta().id,{step:state.step,top:dlg.scrollTop});dlg.close();if(toSurvey)openSurvey(target);}finally{busy=false;}
   }
   function downloadSummary(){
     const m=getMeta(), vals=survey();
@@ -368,7 +393,7 @@ function installHWGuide({getMeta,save,queueSave,readRef,writeRef,openSurvey,hasD
   for(let i=0;i<HWGuide.steps.length;i++){const b=node('button');b.type='button';b.addEventListener('click',()=>move(i));nav.append(b);}
   prev.addEventListener('click',()=>move(state.step-1));
   next.addEventListener('click',()=>{if(state.step<HWGuide.steps.length-1)move(state.step+1);else{renderSummary();pending.scrollIntoView({block:'start'});}});
-  $('guideClose').addEventListener('click',()=>close());$('guideToSurvey').addEventListener('click',()=>close(true));
+  $('guideClose').addEventListener('click',()=>close());$('guideToSurvey').addEventListener('click',()=>close(true,visibleSurveyField()));
   $('guideChoose').addEventListener('click',()=>source.click());
   source.addEventListener('change',async()=>{
     const f=source.files?.[0];source.value='';if(!f||busy)return;
