@@ -28,17 +28,23 @@ const records=[],token='test-only-token',cors={'access-control-allow-origin':'*'
  const phone=await device(393,852),tablet=await device(768,1024);
  async function hearing(p){await p.locator('#projectMenu').evaluate(x=>x.open=true);await p.locator('#openHearing').click();await p.locator('#hearingDialog').waitFor({state:'visible'});}
  async function sync(p){await p.locator('#projectMenu').evaluate(x=>x.open=true);await p.locator('#openHwSync').click();await p.locator('#hwSyncSetup').evaluate(x=>x.open=true);await p.locator('#hwSyncClient').fill('12345678-syntheticfixture.apps.googleusercontent.com');await p.locator('#hwSyncConnect').click();await p.getByText('接続先：test@example.invalid').waitFor();}
+ async function unlock(p,ref,accept=true){
+  p.once('dialog',d=>accept?d.accept():d.dismiss());
+  await p.locator('#hearing_'+ref+' + .hearing-unlock, .hearing-check-choice:has(#hearing_'+ref+') .hearing-unlock').click();
+ }
  await hearing(phone);await phone.locator('#hearingFile').setInputFiles(original);await phone.locator('#hearingStatus').getByText('3店舗タブの原本を登録しました。').waitFor();
  assert.equal(await phone.locator('#hearingTabs button').count(),3);await phone.locator('#hearing_T6').fill('試験・店舗A');
  await phone.locator('#hearing_Q12').fill('12.5');await phone.locator('#hearing_V12').fill('9');
- await phone.locator('#hearing_T7').fill('2026-12-22');await phone.locator('#hearing_O36').fill('架空試験・提出しない');
+ await unlock(phone,'T7',false);assert.equal(await phone.locator('#hearing_T7').inputValue(),'2026-12-18');assert.equal(await phone.locator('#hearing_T7').getAttribute('readonly'),'');
+ await unlock(phone,'T7');await phone.locator('#hearing_T7').fill('2026-12-22');await unlock(phone,'O36');await phone.locator('#hearing_O36').fill('架空試験・提出しない');
  await phone.locator('#hearingTabs button').nth(1).click();assert.equal(await phone.locator('#hearing_T6').inputValue(),'');
  await phone.locator('#hearing_T6').fill('試験・店舗B');await phone.locator('#hearing_T7').fill('2026-12-22');
- await phone.locator('#hearing_Q11').uncheck();await phone.locator('#hearing_S11').check();
+ await unlock(phone,'Q11');await phone.locator('#hearing_Q11').uncheck();await unlock(phone,'S11');await phone.locator('#hearing_S11').check();
  await phone.locator('#hearing_Q12').fill('15');await phone.locator('#hearing_V12').fill('7');
  await phone.locator('#hearingTabs button').nth(0).click();assert.equal(await phone.locator('#hearing_T6').inputValue(),'試験・店舗A');
  await phone.locator('#hearingClose').click();await phone.locator('#hearingDialog').waitFor({state:'hidden'});
  await phone.reload();await phone.locator('#homeNew').click();await hearing(phone);await phone.locator('#hearingStatus').getByText('保存済みの原本と入力内容を開きました。').waitFor();assert.equal(await phone.locator('#hearing_T6').inputValue(),'試験・店舗A');
+ const review=phone.getByRole('checkbox',{name:'店舗に事前記載の内容を確認済み'});await review.check();await phone.locator('#hearing_T6').fill('試験・店舗A修正');assert.equal(await review.isChecked(),false);await phone.locator('#hearing_T6').fill('試験・店舗A');
  const download=phone.waitForEvent('download');phone.once('dialog',d=>d.accept());await phone.locator('#hearingExport').click();await (await download).saveAs(output);
  await phone.locator('#hearingClose').click();await sync(phone);phone.once('dialog',d=>d.accept());await phone.locator('#hwHearingPush').click();await phone.getByText('全店舗のヒヤリング控えをDriveに保存しました。').waitFor();assert.equal(records.length,1);
  await sync(tablet);await tablet.locator('#hwHearingPull').click();await tablet.getByRole('button',{name:'この控えを端末に保存'}).click();await tablet.getByText('全店舗のヒヤリング控えを端末に保存しました。',{exact:false}).waitFor();await tablet.locator('#hwSyncClose').click();await hearing(tablet);

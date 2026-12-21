@@ -218,6 +218,9 @@ function installHWGuide({getMeta,save,queueSave,readRef,writeRef,openSurvey,hasD
     body.replaceChildren();const [key,label,list]=HWGuide.steps[state.step];
     title.textContent='STEP '+(state.step+1)+' / '+HWGuide.steps.length+'　'+label;
     const [headline,action,person,hold]=HWGuide.keyPoints[key];
+    const now={prep:'事前資料と持ち物を確認。到着したら店舗の担当者と用途を照合。',measure:'原水と採水の要否を確認してから、引込位置・流量・水圧を測る。',size:'候補機器の寸法と必要な余裕を確認する。',layout:'店舗の動線を見て、設置・排水の案を一緒に確認する。',route:'給水・排水・送水の経路に沿って距離を測る。',mark:'予定位置を記録。電源・下地の不明点は持ち帰る。',photo:'各工程で撮った写真の抜けと枚数を確認する。',finish:'残っている確認を見て、現調票と図面を照合する。'};
+    $('guideDoNow').textContent='いまやること：'+now[key];
+
     const focal=node('section',undefined,'guide-keypoints');focal.id='guideKeyPoints';focal.setAttribute('aria-label','この工程の重要ポイント');
     focal.append(node('h3','★ 重要ポイント：'+headline),node('p',action),
       node('strong','確認する相手'),node('p',person),

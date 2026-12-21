@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>COCOMI現調図 v1.82</title>
+<title>COCOMI現調図 v1.83</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0a9396">
 <meta name="mobile-web-app-capable" content="yes">
@@ -508,11 +508,11 @@ const AppProfile = (() => {
     if (!staging || typeof document === "undefined") return;
     const title = document.title || "";
     if (title && title.indexOf("（お試し）") === -1) {
-      document.title = title.replace("COCOMI現調図", "COCOMI現調図（お試し）").replace(/\bv1\.82\b/, "v1.82-stg");
+      document.title = title.replace("COCOMI現調図", "COCOMI現調図（お試し）").replace(/\bv1\.83\b/, "v1.83-stg");
     }
     const h1 = document.querySelector(".brandBlock h1");
     if (h1 && h1.textContent.indexOf("（お試し）") === -1) {
-      h1.textContent = h1.textContent.replace("COCOMI現調図", "COCOMI現調図（お試し）").replace(/\bv1\.82\b/, "v1.82-stg");
+      h1.textContent = h1.textContent.replace("COCOMI現調図", "COCOMI現調図（お試し）").replace(/\bv1\.83\b/, "v1.83-stg");
     }
     const app = document.querySelector("#homeGate .mg-app");
     if (app && app.textContent.indexOf("（お試し）") === -1) {
@@ -580,7 +580,7 @@ const AppProfile = (() => {
 
 <div class="card topBar">
   <div class="brandBlock">
-    <h1>COCOMI現調図 v1.82</h1>
+    <h1>COCOMI現調図 v1.83</h1>
     <div class="note">Sペン/1本指＝作図・編集 ／ 2本指＝拡大縮小・図面移動 ／ 倍率表示をタップ＝倍率選択</div>
     <button type="button" class="home-back-btn" id="homeBackBtn">← ホーム</button>
   </div>
@@ -634,10 +634,10 @@ const AppProfile = (() => {
         </label>
         <div class="menuButtonGrid">
           <button id="saveDraft" type="button">💾 下書き保存</button>
-          <button id="saveFinal" type="button">✅ 確定保存</button>
+          <button id="saveFinal" type="button">✅ 完成版をアプリに保存</button>
           <button id="showSaves" type="button">📂 保存一覧</button>
           <button id="newBlank" type="button">＋ 新規空白</button>
-          <button id="exportExcel" type="button">⬇ Excel出力</button>
+          <button id="exportExcel" type="button">⬇ 図面だけExcelに書き出す</button>
           <button id="openGuide" type="button" hidden>🧭 現調ガイド</button>
           <button id="openHearing" type="button" hidden>📝 ヒヤリングシート</button>
           <button id="openSurvey" type="button" hidden>📋 ⑥ 現地調査票（試験）</button>
@@ -1127,6 +1127,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
  <header class="guide-head"><div><h2 id="guideTitle">🧭 現調ガイド</h2><p id="guideProject"></p></div><button id="guideClose" type="button">保存して図面へ</button></header>
  <div class="guide-track"><progress id="guideProgress" value="0" max="1" aria-label="確認の進み具合"></progress><strong id="guideCount"></strong></div>
  <details id="guideRefPanel" class="guide-reference"><summary id="guideReferenceStatus" role="status"></summary><button id="guideChoose" type="button">現場基準ファイルを選ぶ</button><input id="guideFile" type="file" accept=".json,application/json" hidden></details>
+ <p id="guideDoNow"></p>
  <div id="guideDocBar"><strong>📚 現場資料</strong><div class="guide-doc-buttons">
   <button id="guideDocSelection" type="button">事前機種選定・コスト試算</button>
   <button id="guideDocRequest" type="button">業務依頼書</button>
@@ -1140,7 +1141,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
 </dialog>
 <dialog id="hearingDialog" aria-labelledby="hearingTitle">
  <div class="hearing-head"><h2 id="hearingTitle">📝 HW ヒヤリングシート</h2><button id="hearingClose" type="button">保存して戻る</button></div>
- <p class="hearing-help">原本の全店舗タブ・印刷設定・計算式・色・チェック欄は維持し、入力欄だけを変更します。事前記載は確認済みではありません。</p>
+ <p class="hearing-help">原本の全店舗タブ・印刷設定・計算式・色・チェック欄は維持し、入力欄だけを変更します。黄色は未入力欄です。🔒の欄は確認してから編集できます。</p>
  <div class="hearing-actions"><button id="hearingChoose" type="button">ヒヤリング原本Excelを選ぶ</button><button id="hearingRestore" type="button" hidden>直前の控えを開く</button><input id="hearingFile" type="file" accept=".xlsx" hidden><button id="hearingApplySurvey" type="button" disabled>この店舗の現調票から反映</button></div>
  <nav id="hearingTabs" aria-label="店舗タブ"></nav>
  <div id="hearingCheck" aria-live="polite"></div><div id="hearingBody"></div>
@@ -1172,7 +1173,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
  </div>
  <p>別端末から受け取る場合は「端末間の同期」→「Driveの原本PDFを取得」を使ってください。図面とは別に保存します。</p>
 </dialog>
-<link rel="stylesheet" href="hw-guide.css?v=1.82">
+<link rel="stylesheet" href="hw-guide.css?v=1.83">
 <dialog id="surveyDialog" aria-labelledby="surveyTitle">
  <div class="survey-head survey-sticky"><h2 id="surveyTitle">⑥ HW現地調査票（試験）</h2><div class="survey-actions"><button id="surveyToGuide" type="button">↔ ガイドに戻る</button><button id="surveyClose" type="button">保存して図面へ</button></div></div>
  <p>調査票の記入内容はこの図面の下書きと一緒に保存されます。未測定は空欄、測定値のゼロは「0」で入力します。</p>
@@ -1187,7 +1188,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
  <p id="surveyJumpNotice" role="status" hidden></p>
  <div id="surveyFields"></div>
  <div class="survey-foot"><p id="surveyStatus" role="status">この試験では Rev.20260418 の原本を使います。Excelはアップロードしません。</p>
- <button id="surveyExport" type="button" disabled>図面＋調査票をExcelに出力（試験）</button></div>
+ <button id="surveyExport" type="button" disabled>提出用：図面＋現調票をExcelに書き出す</button></div>
 </dialog>
 <dialog id="surveyLayout" aria-labelledby="surveyLayoutTitle">
  <header class="survey-head">
@@ -1438,17 +1439,17 @@ const HWExcel=(()=>{
  return{open,read,patch,crc32,replaceScales,imageAnchor,exportDrawing};
 })();
 </script>
-<script src="hw-survey.js?v=1.82"></script>
-<script src="hw-guide.js?v=1.82"></script>
-<script src="hw-mail-transport.js?v=1.82"></script>
-<script src="hw-mail-source.js?v=1.82"></script>
-<script src="hw-request-parser.js?v=1.82"></script>
-<script src="hw-request-reader.js?v=1.82"></script>
-<script src="hw-source-read.js?v=1.82"></script>
-<script src="hw-hearing.js?v=1.82"></script>
-<script src="hw-hearing-ui.js?v=1.82"></script>
-<script src="hw-guide-ui.js?v=1.82"></script>
-<script src="hw-drive-sync.js?v=1.82"></script>
+<script src="hw-survey.js?v=1.83"></script>
+<script src="hw-guide.js?v=1.83"></script>
+<script src="hw-mail-transport.js?v=1.83"></script>
+<script src="hw-mail-source.js?v=1.83"></script>
+<script src="hw-request-parser.js?v=1.83"></script>
+<script src="hw-request-reader.js?v=1.83"></script>
+<script src="hw-source-read.js?v=1.83"></script>
+<script src="hw-hearing.js?v=1.83"></script>
+<script src="hw-hearing-ui.js?v=1.83"></script>
+<script src="hw-guide-ui.js?v=1.83"></script>
+<script src="hw-drive-sync.js?v=1.83"></script>
 <script>
 (()=>{
 const NS='http://www.w3.org/2000/svg';
@@ -1647,7 +1648,7 @@ const catalog={
    ondaWpt1a:{label:'同径チーズ 20A（WPT1A-20-S）',name:'同径チーズ',kind:'ondaWpt1a',formalId:'onda_wpt1a_20s',w:1.6,h:1.61,pos:'bottom',fontSize:.26},
    ondaWpl3a:{label:'同径エルボ 20A（WPL3A-20-S）',name:'同径エルボ',kind:'ondaWpl3a',formalId:'onda_wpl3a_20s',w:1.5,h:1.83,pos:'bottom',fontSize:.26},
    ondaOt080:{label:'砲金プラグ R3/4（OT-080）',name:'砲金プラグ',kind:'ondaOt080',formalId:'onda_ot080',w:1.3,h:1.12,pos:'bottom',fontSize:.26},
-   nippoPdj3:{label:'日邦バルブ 3連ヘッダー（PDジョイント3口・エルボ型）',name:'日邦 3連ヘッダー',kind:'nippoPdj3',formalId:'nippo_pdj3l',w:2.6,h:1.82,pos:'bottom',fontSize:.26}
+   nippoPdj3:{label:'日邦バルブ 3連ヘッダー（PDジョイント3口・エルボ型）',name:'日邦 3連ヘッダー',kind:'nippoPdj3',formalId:'nippo_pdj3l',w:2.6,h:1.83,pos:'bottom',fontSize:.26}
   }
  },
  electrical:{
@@ -2634,7 +2635,7 @@ async function saveExplicit(kind,retryKey=null,quiet=false){
   if(generation!==projectGeneration)return true;
   clearSaveFailure(kind);
   if(!quiet)status.textContent=kind==='final'
-   ?'✅ 完成版を「確定保存」しました。現在の作業画面はこのまま編集できます。'
+   ?'✅ 完成版をアプリに保存しました（Excelは未出力）。現在の作業画面はこのまま編集できます。'
    :'💾 作業途中の下書きを保存しました。';
  }catch(err){
   if(generation===projectGeneration)showSaveFailure(kind,key);
