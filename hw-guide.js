@@ -122,7 +122,7 @@ const HWGuide = (() => {
     ['preTemps','想定最低〜最高水温（℃）','text'],['preTds','想定原水TDS（資料の値・単位）','text'],
     ['preOpPressure','機器の運転圧力（MPa・現場水圧ではない）','text'],['preUsage','最大／平均水量・使用用途','text'],
     ['preRequiredLow','最低水温時必要流量 L/分（参考）','number'],
-    ['preNote','事前資料の不明点や変更・確認事項','text']
+    ['preModelQty','事前資料の本体台数','integer'],['prePumpQty','事前資料のポンプ台数','integer'],['preNote','事前資料の不明点や変更・確認事項','text']
   ];
   const extraFields = [
     ...preFields,
@@ -167,6 +167,22 @@ const HWGuide = (() => {
   function plannedContact(preContact){
     const m=String(preContact||'').trim().match(/^\d{1,2}\/\d{1,2}\s+(?:\d{1,2}[:：]\d{2}|午前|午後)\s+([^\n]{1,60}(?:様|店長))$/);
     return m?m[1]:'';
+  }
+  // Propose only explicitly named fields; do not invent quantities or
+  // pre-populate actual water measurements or actual source classification.
+  function prefillCandidates(pre,values,options){
+    const out={}, add=(id,value)=>{if(value&&!String(values?.[id]??'').trim())out[id]=String(value).slice(0,100)};
+    add('E11',pre.preSite);add('L13',pre.preAddress);add('L9',plannedContact(pre.preContact));
+    const match=(id,v)=>options(id).find(x=>x===v||x==='本体（'+v+'）'||x==='ポンプ（'+v+'）'||x==='タンク（'+v+'）');
+    add('E13',match('E13',String(pre.preModel||'').trim()));
+    const tank=String(pre.preTank||'').match(/(?:SLT|UL|CT|LA)-[0-9]+|別途手配|発注無し/);
+    if(tank)add('E14',match('E14',tank[0]));
+    add('E15',match('E15',String(pre.prePump||'').trim()));
+    const qty=String(pre.preTank||'').match(/[×xX]\s*(\d+)\s*(?:基|個|台)/);
+    if(qty&&Number(qty[1])>0)add('H14',qty[1]);
+    if(/^\d+$/.test(pre.preModelQty||'')&&+pre.preModelQty>0)add('H13',pre.preModelQty);
+    if(/^\d+$/.test(pre.prePumpQty||'')&&+pre.prePumpQty>0)add('H15',pre.prePumpQty);
+    return out;
   }
   function clean(value) {
     const s={checks:{},notes:{},extra:{},step:0};
@@ -249,7 +265,7 @@ const HWGuide = (() => {
     for(const r of assessments(s,survey,ref))if(r.state==='unknown'||r.state==='over')pending.push(r.label+'：'+r.message);
     return pending;
   }
-  const api={steps,keyPoints,stageCriteria,prompts,documentMax,cleanDocuments,plannedContact,measuring,preFields,extraFields,clean,parseReference,parsePreselection,applyPreselection,resolved,number,progress,summary,assessments};
+  const api={steps,keyPoints,stageCriteria,prompts,documentMax,cleanDocuments,plannedContact,prefillCandidates,measuring,preFields,extraFields,clean,parseReference,parsePreselection,applyPreselection,resolved,number,progress,summary,assessments};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
   return api;
 })();

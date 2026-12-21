@@ -74,3 +74,10 @@ test('original PDFs are kept per allowed role in draft, and unrecognized fields 
  assert.equal(clean.documents.selection.gmailId,'abcdef123456');
  const fresh=G.clean({});assert.equal(fresh.documents,undefined);
 });
+test('source candidates fill only named blank fields and never put assumptions into actual measurement cells',()=>{
+ const p={preSite:'架空現場',preAddress:'架空住所',preContact:'12/22 10:00 テスト様',preModel:'HW-14KR2',preTank:'SLT-1000（×1基）',prePump:'三相PAZ-4031',preSource:'井戸水',preTds:'150',required:'24.2',preModelQty:'1',prePumpQty:'1'};
+ const options=id=>({E13:['本体（HW-14KR2）'],E14:['タンク（SLT-1000）'],E15:['ポンプ（三相PAZ-4031）']}[id]||[]);
+ const v=G.prefillCandidates(p,{E11:'既存現場',N21:'12.6'},options);
+ assert.equal(v.E11,undefined);assert.equal(v.L9,'テスト様');assert.equal(v.E13,'本体（HW-14KR2）');assert.equal(v.H14,'1');assert.equal(v.H13,'1');assert.equal(v.H15,'1');
+ for(const id of ['N21','N25','E19','E8'])assert.equal(v[id],undefined);
+});

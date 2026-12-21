@@ -24,8 +24,11 @@ if(!master)throw Error('Set HW_SURVEY_MASTER to a private Rev.20260418 template 
  await p.locator('#survey_E11').fill('試験 株式会社・青空設備');
  await p.locator('#survey_N19').fill('12.6');
  await p.locator('#survey_N20').fill('0');
+ await p.locator('#survey_N27').selectOption('25');
+ await p.locator('#survey_N34').evaluate(x=>x.closest('details').open=true);await p.locator('#survey_N34').selectOption('要');
  await p.locator('#surveyTemplate').setInputFiles(master);
  await p.waitForFunction(()=>!document.querySelector('#surveyExport').disabled);
+ assert.ok(await p.locator('#surveyStaffList option').count()>0);
  await p.getByRole('button',{name:'記入例（文字）'}).click();
  assert.match(await p.locator('#surveyExample').innerText(),/閲覧のみ/);
  console.log('example');

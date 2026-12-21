@@ -14,6 +14,45 @@ const HWSurvey=(()=>{
  ['接続予定先・連絡事項',[
  ['G40','洗車機'],['H40','洗車機・箇所数','integer'],['G41','洗濯機'],['H41','洗濯機・箇所数','integer'],['G42','シャワーホース'],['H42','シャワーホース・箇所数','integer'],['N40','高圧洗浄機'],['O40','高圧洗浄機・箇所数','integer'],['N41','新規水栓'],['O41','新規水栓・箇所数','integer'],['C46','お客様へのご連絡事項','memo']]]
  ];
+ // Public, non-personal categories from the April input form. Staff names remain
+ // only in the user's selected original workbook, never in the published app.
+ const optionGroups={
+  B:['洗車場','ディーラー','SS','レンタカー','ディテイリング','タクシー','バス','その他'],
+  C:['有','無'],D:['月','火','水','木','金','土','日','-'],E:['可','不可'],
+  F:['HW-7000','HW-7KR1','HW-14KR2','HW-21KR3','HW-10KP1','HW-20KP2','HW-30KP3','HW-40KP4'].map(x=>'本体（'+x+'）'),
+  G:[...['SLT-100','SLT-200','SLT-300','SLT-500','SLT-600','SLT-800','SLT-1000','SLT-1500','SLT-3000','UL-3000','UL-4000','UL-5000','UL-6000','UL-8000','UL-10000','UL-15000','UL-20000','CT-4000','CT-6000','CT-10000','LA-10000','LA-15000','LA-20000','LA-30000','別途手配'].map(x=>'タンク（'+x+'）'),...['1-S','2-SH','2-SL','3-S','4-SH'].map(x=>'三和タンク（'+x+'）'),'タンク（発注無し）'],
+  H:['ポンプ（三相PAZ-4031）','ポンプ（手配なし）'],I:['水道水','井戸水','工業用水','地下水','再生水'],
+  J:['要','不要'],K:['未確認','確認済み'],L:['屋内','屋外'],M:['設置地面：アスファルト','設置地面：コンクリート','設置地面：土'],
+  N:['傾斜:有','傾斜：無'],O:['×','△','〇','◎'],Q:['15','20','25','40'],R:['新規','不要','既設']
+ };
+ const optionMap={E10:'B',L8:'C',L10:'D',L15:'E',E13:'F',E14:'G',E15:'H',E19:'I',E22:'K',E23:'J',G25:'J',G26:'C',G27:'K',G28:'K',N27:'Q',N28:'Q',G32:'L',G33:'J',G34:'M',G35:'N',G36:'C',N32:'C',N33:'J',N34:'J',N35:'O',G40:'J',G41:'R',G42:'J',N40:'J',N41:'J'};
+ const choices=ref=>optionGroups[optionMap[ref]]||[];
+ const customAllowed=new Set(['L10','N27','N28']);
+ function setControlValue(i,v){
+  const value=String(v??'');
+  if(i.tagName==='SELECT'&&value&&![...i.options].some(o=>o.value===value)){
+   const o=document.createElement('option');o.value=value;o.textContent=value+'（既存・手入力）';i.append(o);
+  }
+  i.value=value;
+  if(i.tagName==='SELECT')i.dataset.previous=value;
+ }
+ function fieldControl(ref,type,value){
+  const opts=choices(ref);
+  const i=document.createElement(opts.length?'select':type==='memo'?'textarea':'input');
+  if(opts.length){
+   const add=(v,label=v)=>{const op=document.createElement('option');op.value=v;op.textContent=label;i.append(op)};
+   add('','未入力（選択）');for(const v of opts)add(v);
+   if(customAllowed.has(ref))add('__custom__','その他（手入力）');
+   i.addEventListener('change',()=>{
+    if(i.value==='__custom__'){
+     const old=i.dataset.previous||'',v=prompt('原本の選択肢以外の値を入力してください。',old);
+     const valid=v!==null&&(ref==='N27'||ref==='N28'?/^[0-9]+$/.test(v.normalize('NFKC').trim()):v.trim().length<=100);
+     setControlValue(i,valid?v.normalize('NFKC').trim():old);
+    }else i.dataset.previous=i.value;
+   });
+  }else{if(type==='date'||type==='time')i.type=type;if(type==='number'||type==='integer')i.inputMode=type==='integer'?'numeric':'decimal';}
+  setControlValue(i,value);return i;
+ }
  const list=fields.flatMap(g=>g[1]);
  const defaultsToClear=new Set(['H13','H14','H15','F20','H20','F21','H21','H23','G32','O32','H36']);
  const keepPlaceholders = new Set(['H40','H41','H42','O40','O41']);
@@ -51,7 +90,11 @@ const HWSurvey=(()=>{
   const [first,last,sst]=await Promise.all([readTab(sampleTab),readTab(submitTab),HWExcel.read(pack,'xl/sharedStrings.xml')]);
   const strings=el(xml(sst),'si').map(x=>Array.from(x.children).flatMap(n=>n.localName==='t'?[n.textContent]:n.localName==='r'?el(n,'t').map(t=>t.textContent):[]).join(''));
   const rev=originalValue(last.cells.get('AB54'),strings);
-  return {pack,first,last,strings,rev,tabIndex:tabs.indexOf(submitTab),bookRaw};
+  const regulation=tabs.find(t=>a(t,'name')==='規制シート');
+  let staffChoices=[];
+  if(regulation&&rev===revision){try{const r=await readTab(regulation);staffChoices=[...r.cells].filter(([ref])=>/^A[0-9]+$/.test(ref)).map(([,cell])=>originalValue(cell,strings)).filter(v=>v.trim());}catch{}}
+
+  return {pack,first,last,strings,rev,staffChoices,tabIndex:tabs.indexOf(submitTab),bookRaw};
  }
  function sampleValues(w){
   return Object.fromEntries(list.map(([ref,,type])=>{
@@ -178,5 +221,5 @@ const HWSurvey=(()=>{
   if(view!==w.bookRaw)changes.set('xl/workbook.xml',view);
   return HWExcel.patch(w.pack,changes);
  }
- return{fields,revision,open,sampleValues,make};
+ return{fields,revision,open,sampleValues,make,choices,fieldControl,setControlValue};
 })();

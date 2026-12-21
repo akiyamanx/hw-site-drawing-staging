@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>COCOMI現調図 v1.79</title>
+<title>COCOMI現調図 v1.80</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0a9396">
 <meta name="mobile-web-app-capable" content="yes">
@@ -508,11 +508,11 @@ const AppProfile = (() => {
     if (!staging || typeof document === "undefined") return;
     const title = document.title || "";
     if (title && title.indexOf("（お試し）") === -1) {
-      document.title = title.replace("COCOMI現調図", "COCOMI現調図（お試し）").replace(/\bv1\.79\b/, "v1.79-stg");
+      document.title = title.replace("COCOMI現調図", "COCOMI現調図（お試し）").replace(/\bv1\.80\b/, "v1.80-stg");
     }
     const h1 = document.querySelector(".brandBlock h1");
     if (h1 && h1.textContent.indexOf("（お試し）") === -1) {
-      h1.textContent = h1.textContent.replace("COCOMI現調図", "COCOMI現調図（お試し）").replace(/\bv1\.79\b/, "v1.79-stg");
+      h1.textContent = h1.textContent.replace("COCOMI現調図", "COCOMI現調図（お試し）").replace(/\bv1\.80\b/, "v1.80-stg");
     }
     const app = document.querySelector("#homeGate .mg-app");
     if (app && app.textContent.indexOf("（お試し）") === -1) {
@@ -580,7 +580,7 @@ const AppProfile = (() => {
 
 <div class="card topBar">
   <div class="brandBlock">
-    <h1>COCOMI現調図 v1.79</h1>
+    <h1>COCOMI現調図 v1.80</h1>
     <div class="note">Sペン/1本指＝作図・編集 ／ 2本指＝拡大縮小・図面移動 ／ 倍率表示をタップ＝倍率選択</div>
     <button type="button" class="home-back-btn" id="homeBackBtn">← ホーム</button>
   </div>
@@ -1141,6 +1141,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
  <p id="guideDocsSite"></p><div id="guideDocsSummary"></div>
  <p id="guideDocsStatus" role="status"></p>
  <div class="guide-doc-buttons"><button id="guideDocsView" type="button" hidden>原本PDFを開く</button><button id="guideDocsDownload" type="button" hidden>PDFを端末に書き出す</button><button id="guideDocsChoose" type="button">端末のPDFを登録</button><input id="guideDocsFile" type="file" accept=".pdf,application/pdf" hidden></div>
+ <button id="guideDocsRead" type="button" hidden>PDFを読み取って入力候補を表示</button><div id="guideDocsReadResults"></div>
  <p class="guide-hint">登録したPDFはこの現場の下書きに保存され、通常のDrive同期で別端末へ送れます（各1.5MBまで）。選定値や担当者は原本と照合してください。</p>
  <details id="guideDocsMailPanel"><summary>📧 メールからPDFを取り込む（読み取り専用・試験）</summary>
   <p>Googleに別途接続して、直近のマーフィード現調関連メールから選んだPDFだけを保存します。送信・削除はしません。</p>
@@ -1161,11 +1162,12 @@ https://github.com/nodeca/pako/blob/main/LICENSE
  </div>
  <p>別端末から受け取る場合は「端末間の同期」→「Driveの原本PDFを取得」を使ってください。図面とは別に保存します。</p>
 </dialog>
-<link rel="stylesheet" href="hw-guide.css?v=1.79">
+<link rel="stylesheet" href="hw-guide.css?v=1.80">
 <dialog id="surveyDialog" aria-labelledby="surveyTitle">
- <div class="survey-head"><h2 id="surveyTitle">⑥ HW現地調査票（試験）</h2><button id="surveyClose" type="button">保存して図面へ</button></div>
+ <div class="survey-head survey-sticky"><h2 id="surveyTitle">⑥ HW現地調査票（試験）</h2><div class="survey-actions"><button id="surveyToGuide" type="button">↔ ガイドに戻る</button><button id="surveyClose" type="button">保存して図面へ</button></div></div>
  <p>調査票の記入内容はこの図面の下書きと一緒に保存されます。未測定は空欄、測定値のゼロは「0」で入力します。</p>
  <div class="survey-actions">
+  <button id="surveyPrefill" type="button">事前資料から空欄を入力</button>
   <button id="surveyChoose" type="button">⑥ Excel原本を選ぶ</button>
   <button id="surveyShowLayout" type="button">書式の見本を見る</button>
   <button id="surveyShowExample" type="button" aria-expanded="false" aria-controls="surveyExample" disabled>記入例（文字）</button>
@@ -1230,6 +1232,8 @@ https://github.com/nodeca/pako/blob/main/LICENSE
 #surveyDialog::backdrop{background:#071b30aa}
 #surveyDialog button{min-height:42px;white-space:normal}
 #surveyDialog button:disabled{opacity:.55}
+.survey-sticky{position:sticky;top:-14px;z-index:3;background:#fff;padding:8px 0;border-bottom:1px solid #bdc9d3}
+#surveyToGuide{background:#e5f3fa;color:#124b72}
 .survey-head,.survey-actions{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
 .survey-head h2{margin:0;font-size:1.25rem}
 .survey-actions{justify-content:flex-start}
@@ -1237,7 +1241,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
 #surveyFields summary{font-weight:700;cursor:pointer;padding:4px}
 .survey-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:10px;margin-top:8px}
 .survey-grid label{display:block}
-.survey-grid input,.survey-grid textarea{box-sizing:border-box;display:block;width:100%;font-size:16px;min-height:40px;padding:5px}
+.survey-grid input,.survey-grid textarea,.survey-grid select{box-sizing:border-box;display:block;width:100%;font-size:16px;min-height:40px;padding:5px}
 .survey-grid textarea{min-height:72px}
 #surveyExample{background:#edf5ff}
 #surveyExample dt{font-weight:650}
@@ -1419,12 +1423,15 @@ const HWExcel=(()=>{
  return{open,read,patch,crc32,replaceScales,imageAnchor,exportDrawing};
 })();
 </script>
-<script src="hw-survey.js?v=1.74"></script>
-<script src="hw-guide.js?v=1.79"></script>
-<script src="hw-mail-transport.js?v=1.79"></script>
-<script src="hw-mail-source.js?v=1.79"></script>
-<script src="hw-guide-ui.js?v=1.79"></script>
-<script src="hw-drive-sync.js?v=1.79"></script>
+<script src="hw-survey.js?v=1.80"></script>
+<script src="hw-guide.js?v=1.80"></script>
+<script src="hw-mail-transport.js?v=1.80"></script>
+<script src="hw-mail-source.js?v=1.80"></script>
+<script src="hw-request-parser.js?v=1.80"></script>
+<script src="hw-request-reader.js?v=1.80"></script>
+<script src="hw-source-read.js?v=1.80"></script>
+<script src="hw-guide-ui.js?v=1.80"></script>
+<script src="hw-drive-sync.js?v=1.80"></script>
 <script>
 (()=>{
 const NS='http://www.w3.org/2000/svg';
@@ -1623,7 +1630,7 @@ const catalog={
    ondaWpt1a:{label:'同径チーズ 20A（WPT1A-20-S）',name:'同径チーズ',kind:'ondaWpt1a',formalId:'onda_wpt1a_20s',w:1.6,h:1.61,pos:'bottom',fontSize:.26},
    ondaWpl3a:{label:'同径エルボ 20A（WPL3A-20-S）',name:'同径エルボ',kind:'ondaWpl3a',formalId:'onda_wpl3a_20s',w:1.5,h:1.83,pos:'bottom',fontSize:.26},
    ondaOt080:{label:'砲金プラグ R3/4（OT-080）',name:'砲金プラグ',kind:'ondaOt080',formalId:'onda_ot080',w:1.3,h:1.12,pos:'bottom',fontSize:.26},
-   nippoPdj3:{label:'日邦バルブ 3連ヘッダー（PDジョイント3口・エルボ型）',name:'日邦 3連ヘッダー',kind:'nippoPdj3',formalId:'nippo_pdj3l',w:2.6,h:1.79,pos:'bottom',fontSize:.26}
+   nippoPdj3:{label:'日邦バルブ 3連ヘッダー（PDジョイント3口・エルボ型）',name:'日邦 3連ヘッダー',kind:'nippoPdj3',formalId:'nippo_pdj3l',w:2.6,h:1.80,pos:'bottom',fontSize:.26}
   }
  },
  electrical:{
@@ -4846,7 +4853,8 @@ if(AppProfile.staging){
  });
  const form=$('surveyFields'), info=$('surveyStatus'), example=$('surveyExample'), submit=$('surveyExport'), fileInput=$('surveyTemplate');
  let master=null, selection=0, busy=false;
- const inputs=new Map();
+ const inputs=new Map(), surveyPositions=new Map();
+ const rememberSurvey=()=>surveyPositions.set(projectMeta.id,{top:surveyDialog.scrollTop,sections:[...form.querySelectorAll(':scope > details')].map(d=>d.open)});
  function node(tag,label){
   const n=document.createElement(tag);if(label!==undefined)n.textContent=label;return n;
  }
@@ -4856,12 +4864,12 @@ if(AppProfile.staging){
   const grid=node('div'); grid.className='survey-grid';
   details.append(summary,grid);form.append(details);
   for(const [ref,label,type] of fields){
-   const l=node('label',label), i=node(type==='memo'?'textarea':'input');
+   const l=node('label',label), i=HWSurvey.fieldControl(ref,type,'');
    i.id='survey_'+ref;i.name=ref;i.autocomplete='off';i.spellcheck=false;
    if(type==='number'||type==='integer')i.inputMode=type==='integer'?'numeric':'decimal';
    if(type==='date'||type==='time')i.type=type;
    i.maxLength=type==='memo'?150:100;
-   l.append(i);grid.append(l);inputs.set(ref,i);
+   l.append(i);if(ref==='E9'){const dl=node('datalist');dl.id='surveyStaffList';i.setAttribute('list',dl.id);l.append(dl);}grid.append(l);inputs.set(ref,i);
   }
  }
  function updateValues(){
@@ -4872,17 +4880,38 @@ if(AppProfile.staging){
  function resetPreview(){example.replaceChildren();example.hidden=true;$('surveyShowExample').setAttribute('aria-expanded','false')}
  surveyBtn.addEventListener('click',()=>{
   surveyBtn.closest('details')?.removeAttribute('open');
-  for(const [ref,i] of inputs)i.value=String(projectMeta.hwSurvey06?.[ref]??'');
-  resetPreview(); surveyDialog.showModal();
+  for(const [ref,i] of inputs)HWSurvey.setControlValue(i,projectMeta.hwSurvey06?.[ref]??'');
+  const place=surveyPositions.get(projectMeta.id);
+  [...form.querySelectorAll(':scope > details')].forEach((d,i)=>d.open=place?.sections[i]??i<2);
+  $('surveyPrefill').disabled=!projectMeta.hwGuide?.extra?.preSite;
+  resetPreview(); surveyDialog.showModal();surveyDialog.scrollTop=place?.top||0;
+  requestAnimationFrame(()=>{if(surveyDialog.open)surveyDialog.scrollTop=place?.top||0;});
+
  });
- form.addEventListener('input',()=>{updateValues();scheduleAutosave()});
+ form.addEventListener('input',e=>{if(e.target.tagName!=='SELECT'){updateValues();scheduleAutosave()}});
+ form.addEventListener('change',e=>{if(e.target.tagName==='SELECT'){updateValues();scheduleAutosave()}});
+ $('surveyPrefill').addEventListener('click',async()=>{
+  if(busy)return;updateValues();
+  const pre=projectMeta.hwGuide?.extra||{}, proposed=HWGuide.prefillCandidates(pre,projectMeta.hwSurvey06||{},HWSurvey.choices);
+  const labels=Object.fromEntries(HWSurvey.fields.flatMap(x=>x[1]).map(x=>[x[0],x[1]]));
+  const entries=Object.entries(proposed);if(!entries.length){info.textContent='候補から入力できる空欄はありません。測定値は現地で入力してください。';return;}
+  if(!confirm('現在の現場：'+(projectMeta.name||'未設定')+'\n事前資料：'+(pre.preSite||'未設定')+'\n'+entries.map(([k,v])=>labels[k]+'：'+v).join('\n')+'\n空欄だけに反映します。機器・担当者は仮情報なので現地で照合してください。'))return;
+  for(const [k,v] of entries)HWSurvey.setControlValue(inputs.get(k),v);
+  updateValues();if(!projectMeta.name&&projectMeta.hwSurvey06?.E11){projectMeta.name=projectMeta.hwSurvey06.E11;syncProjectMetaUi()}
+  info.textContent=await saveAutosave(true)?'事前資料から空欄へ反映しました（現場確認前の候補です）。':'保存できませんでした。再試行してください。';
+ });
+ $('surveyToGuide').addEventListener('click',async()=>{
+  if(busy)return;updateValues();rememberSurvey();
+  if(await saveAutosave(true)){surveyDialog.close();$('openGuide').click()}else info.textContent='保存できませんでした。再試行してください。';
+ });
+
  $('surveyClose').addEventListener('click',async()=>{
   if(busy)return;
-  updateValues();
+  updateValues();rememberSurvey();
   if(await saveAutosave(true))surveyDialog.close();
   else info.textContent='自動保存できませんでした。入力を控えてから閉じてください。Escで閉じられます。';
  });
- surveyDialog.addEventListener('cancel',e=>{if(busy)e.preventDefault();else{updateValues();scheduleAutosave()}});
+ surveyDialog.addEventListener('cancel',e=>{if(busy)e.preventDefault();else{updateValues();rememberSurvey();scheduleAutosave()}});
  $('surveyChoose').addEventListener('click',()=>fileInput.click());
  fileInput.addEventListener('change',async()=>{
   const f=fileInput.files?.[0], turn=++selection;fileInput.value='';
@@ -4890,7 +4919,7 @@ if(AppProfile.staging){
   master=null;resetPreview();submit.disabled=true;$('surveyShowExample').disabled=true;info.textContent='Excel原本を確認しています…';
   try{
    const m=await HWSurvey.open(f);if(turn!==selection)return;
-   master=m;$('surveyShowExample').disabled=false;
+   master=m;$('surveyShowExample').disabled=false;const dl=$('surveyStaffList');dl.replaceChildren(...m.staffChoices.map(v=>{const o=node('option');o.value=v;return o;}));
    submit.disabled=m.rev!==HWSurvey.revision;
    info.textContent=submit.disabled?'見本は読めますが、この原本の版は出力対象外です。':'原本を確認しました（'+m.rev+'）。見本の値は転記しません。';
   }catch(e){if(turn===selection)info.textContent=e.message}
@@ -4911,7 +4940,7 @@ if(AppProfile.staging){
   if(!objects.length&&!walls.length&&!doors.length){info.textContent='右欄に入れる図がありません。いったん戻って、図面を描いてください。';return}
   updateValues();
   if(!projectMeta.hwSurvey06?.E11){info.textContent='先に会社名を入力してください。';inputs.get('E11').focus();return}
-  busy=true;submit.disabled=true;$('surveyChoose').disabled=true;$('surveyClose').disabled=true;
+  busy=true;submit.disabled=true;$('surveyChoose').disabled=true;$('surveyClose').disabled=true;$('surveyToGuide').disabled=true;
   const record={...projectMeta.hwSurvey06}, m=master;
   try{
    info.textContent='提出用Excelのコピーを作っています…';
@@ -4921,7 +4950,7 @@ if(AppProfile.staging){
    link.click();setTimeout(()=>URL.revokeObjectURL(url),60000);
    info.textContent='試験用Excelを書き出しました。Excelで2枚目の配色・印刷プレビューを確認してください。未確認のまま提出しないでください。';
   }catch(e){info.textContent='出力できません：'+e.message}
-  finally{busy=false;submit.disabled=master?.rev!==HWSurvey.revision;$('surveyChoose').disabled=false;$('surveyClose').disabled=false}
+  finally{busy=false;submit.disabled=master?.rev!==HWSurvey.revision;$('surveyChoose').disabled=false;$('surveyClose').disabled=false;$('surveyToGuide').disabled=false}
  });
 }
 

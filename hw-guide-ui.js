@@ -5,6 +5,7 @@ function installHWGuide({getMeta,save,queueSave,readRef,writeRef,openSurvey,hasD
   const progress=$('guideProgress'), counter=$('guideCount'), pending=$('guidePending'), nav=$('guideNav');
   const source=$('guideFile'), next=$('guideNext'), prev=$('guidePrev');
   let state, ref=null, session=0, busy=false, persistError=false, preSites=[],preReference=null;
+  const guidePositions=new Map();
   const node=(tag,txt,cl)=>{const e=document.createElement(tag);if(txt!==undefined)e.textContent=txt;if(cl)e.className=cl;return e;};
   const survey=()=>getMeta().hwSurvey06||{};
   const extra=()=>state.extra;
@@ -40,12 +41,12 @@ function installHWGuide({getMeta,save,queueSave,readRef,writeRef,openSurvey,hasD
       }
       const b=node('button','担当者・住所の記入欄へ');b.type='button';b.addEventListener('click',async()=>{docDlg.close();if(state.step!==0)await move(0);body.querySelector('#guideCard_contact')?.scrollIntoView({block:'start'});});docSummary.append(b);
     }
-    const doc=state.documents?.[docRole];$('guideDocsView').hidden=!doc;$('guideDocsDownload').hidden=!doc;
+    const doc=state.documents?.[docRole];$('guideDocsView').hidden=!doc;$('guideDocsDownload').hidden=!doc;$('guideDocsRead').hidden=!doc;
     docStatus.textContent=doc?'保存済み：'+doc.name:'この現場の原本PDFは未登録です。';
     $('guideDocsGmail').href=doc?.gmailId?'https://mail.google.com/mail/u/?authuser='+encodeURIComponent(doc.account)+'#all/'+doc.gmailId:'https://mail.google.com/mail/u/0/#search/'+encodeURIComponent('from:marfied.co.jp has:attachment '+(docRole==='selection'?'機種選定':'業務依頼書'));
   }
   function docOpen(role){
-    docRole=role;docSession++;$('guideDocsResults').replaceChildren();docDisplay();$('guideDocsMailPanel').open=false;docDlg.showModal();
+    docRole=role;docSession++;$('guideDocsResults').replaceChildren();$('guideDocsReadResults').replaceChildren();docDisplay();$('guideDocsMailPanel').open=false;docDlg.showModal();
     $('guideDocsAccount').textContent=mail.state().connected&&mailAccount?'接続先：'+mailAccount:'未接続';$('guideDocsSearch').disabled=!mail.state().connected||!mailAccount;
     mail.prepare().catch(()=>{});
   }
@@ -54,7 +55,7 @@ function installHWGuide({getMeta,save,queueSave,readRef,writeRef,openSurvey,hasD
   $('guideDocsClose').addEventListener('click',()=>{if(!docBusy)docDlg.close()});
   docDlg.addEventListener('cancel',e=>{if(docBusy)e.preventDefault()});
   docDlg.addEventListener('close',()=>{docSession++;$('guideDocsResults').replaceChildren()});
-  function docWorking(on){docBusy=on;for(const id of ['guideDocsClose','guideDocsChoose','guideDocsConnect','guideDocsDisconnect'])$(id).disabled=on;$('guideDocsSearch').disabled=on||!mail.state().connected||!mailAccount;for(const b of $('guideDocsResults').querySelectorAll('button'))b.disabled=on;}
+  function docWorking(on){docBusy=on;for(const id of ['guideDocsClose','guideDocsChoose','guideDocsConnect','guideDocsDisconnect','guideDocsRead'])$(id).disabled=on;$('guideDocsSearch').disabled=on||!mail.state().connected||!mailAccount;for(const b of [...$('guideDocsResults').querySelectorAll('button'),...$('guideDocsReadResults').querySelectorAll('button')])b.disabled=on;}
   async function storeDoc(bytes,name,source={}){
     if(!(bytes instanceof Uint8Array)||bytes.length>HWGuide.documentMax||String.fromCharCode(...bytes.slice(0,5))!=='%PDF-')throw Error('1.5MB以下のPDF原本を指定してください。');
     if(state.documents?.[docRole]&&!confirm('この現場の「'+docTitles[docRole]+'」の閲覧用PDFを入れ替えますか？'))return;
@@ -75,6 +76,58 @@ function installHWGuide({getMeta,save,queueSave,readRef,writeRef,openSurvey,hasD
     const a=node('a');a.href=url;if(download)a.download=d.name;else{a.target='_blank';a.rel='noopener';}a.click();setTimeout(()=>URL.revokeObjectURL(url),60000);
   }
   $('guideDocsView').addEventListener('click',()=>openDoc());$('guideDocsDownload').addEventListener('click',()=>openDoc(true));
+  // The PDF is decoded on this device. An explicit preview prevents an OCR
+  // mistake or the manufacturer's sales rep being recorded as the site contact.
+  $('guideDocsRead').addEventListener('click',async()=>{
+    if(docBusy)return;const d=state.documents?.[docRole];if(!d)return;
+    const token=docSession, out=$('guideDocsReadResults');out.replaceChildren(node('p','PDFの文字を読み取り中…（初回は通信が必要です）'));docWorking(true);
+    try{
+      const bytes=Uint8Array.from(atob(d.data),x=>x.charCodeAt(0));
+      if(docRole==='selection'){
+        const candidate=await HWSourceRead.readSelection(bytes);
+        if(token!==docSession||!docDlg.open)return;
+        out.replaceChildren(node('h3','読み取った事前選定の候補（確認して反映）'));
+        const labels=Object.fromEntries(HWGuide.preFields.map(x=>[x[0],x[1]]));labels.required='最高水温時の必要流量';
+        for(const [k,v] of Object.entries(candidate))out.append(node('p',(labels[k]||k)+'：'+v));
+        const apply=node('button','この候補を現調ガイドと現調票の空欄に反映');apply.type='button';
+        apply.addEventListener('click',async()=>{
+          if(docBusy||token!==docSession)return;
+          const old=extra().preAddress||survey().L13;
+          if(old&&HWSourceRead.addressKey(old)!==HWSourceRead.addressKey(candidate.preAddress)){
+            docStatus.textContent='住所が現在の現場と一致しません。原本と現場を確認して、別店舗は別の下書きに登録してください。';return;
+          }
+          const merged={...extra(),...candidate};
+          if(extra().preSite&&old)merged.preSite=extra().preSite;
+          // A calculation error is never carried over from another version.
+          if(!candidate.required)delete merged.required;if(!candidate.preRequiredLow)delete merged.preRequiredLow;
+          const fields=HWGuide.prefillCandidates(merged,survey(),HWSurvey.choices);
+          if(!confirm('現在の現場：'+currentName()+'\n事前資料：'+candidate.preSite+'\n候補欄を更新し、現調票の空欄だけに反映します。実測値、既存の確認状況、担当者の実績は変更しません。'))return;
+          docWorking(true);try{
+            state.extra=merged;getMeta().hwSurvey06={...survey(),...fields};if(!getMeta().name&&fields.E11)setProjectName(fields.E11);
+            persist();render();if(!await flush())throw Error('保存できませんでした。再試行してください。');docDisplay();out.replaceChildren(node('p','候補を反映しました。実測と照合してください。'));
+          }catch(e){docStatus.textContent=e.message}finally{docWorking(false)}
+        });out.append(apply);
+      }else{
+        const items=await RequestReader.read(new File([bytes],d.name,{type:'application/pdf'}),msg=>{if(token===docSession)out.textContent=msg},new AbortController().signal);
+        if(token!==docSession||!docDlg.open)return;
+        out.replaceChildren(node('h3','依頼書から読み取った候補（店舗を選択）'));
+        for(const item of items){
+          const name=[item.company,item.listedSite].filter(Boolean).join(' ').trim(),address=String(item.address||'').trim();
+          if(!name||!address)continue;
+          const box=node('section',undefined,'guide-mail-result');box.append(node('strong',name),node('p',address),node('p','現場担当者：'+(item.contact||'記載なし・別メールで確認')));
+          const b=node('button','この店舗の空欄に反映');b.type='button';
+          b.addEventListener('click',async()=>{if(docBusy||token!==docSession)return;
+            const old=survey().L13||extra().preAddress;if(old&&HWSourceRead.addressKey(old)!==HWSourceRead.addressKey(address)){docStatus.textContent='住所が一致しないため反映しません。OCRの誤読または別店舗を確認してください。';return;}
+            if(!confirm('現在の現場：'+currentName()+'\n'+name+'\n'+address+'\n現地担当者：'+(item.contact||'記載なし')+'\n読み取り結果を原本と照合しましたか？ 空欄だけ入力します。'))return;
+            const fields={...survey()};for(const [k,v] of Object.entries({E11:name,L13:address,L9:item.contact,L11:item.phone}))if(v&&!fields[k])fields[k]=String(v).slice(0,100);
+            getMeta().hwSurvey06=fields;if(!getMeta().name&&fields.E11)setProjectName(fields.E11);docWorking(true);try{persist();render();if(!await flush())throw Error('保存できませんでした。');docDisplay();docStatus.textContent='確認した候補を現調票へ反映しました。';}catch(e){docStatus.textContent=e.message}finally{docWorking(false)}
+          });box.append(b);out.append(box);
+        }
+        if(out.children.length===1)out.append(node('p','会社名と住所を十分に読み取れません。原本から手入力してください。'));
+      }
+    }catch(e){if(token===docSession)out.replaceChildren(node('p','読み取りできませんでした：'+(e.message||'原本または通信状態を確認してください。')));}
+    finally{docWorking(false)}
+  });
   const mailErrors={not_configured:'先に「端末間の同期」の現調図専用クライアントIDを設定してください。',api_disabled:'Google CloudでGmail APIの有効化が必要です。原本は端末からも登録できます。',scope_missing:'Gmailの読み取り許可が必要です。',consent_denied:'Google接続は許可されませんでした。',not_connected:'もう一度Gmailにつないでください。',auth_expired:'Gmailの接続期限が切れました。再接続してください。',google_not_ready:'Googleの接続準備中です。少し待ってもう一度押してください。',too_large:'このPDFは1.5MBを超えるため取り込めません。'};
   $('guideDocsConnect').addEventListener('click',async()=>{
     if(docBusy)return;docWorking(true);mailAccount='';
@@ -142,12 +195,12 @@ function installHWGuide({getMeta,save,queueSave,readRef,writeRef,openSurvey,hasD
     }
   }
   function inputField(id,label,type,kind='extra'){
-    const l=node('label',label,'guide-field'),i=node((type==='text'&&kind==='extra'&&(/Note$/.test(id)||id==='preUsage'))||id==='C46'?'textarea':'input');
+    const l=node('label',label,'guide-field'),i=kind==='survey'?HWSurvey.fieldControl(id,id==='C46'?'memo':type,survey()[id]):node((type==='text'&&(/Note$/.test(id)||id==='preUsage'))?'textarea':'input');
     i.id='guide_'+id;i.autocomplete='off';i.spellcheck=false;i.maxLength=kind==='survey'?(id==='C46'?150:100):500;
     if(type==='number'||type==='integer'||!type)i.inputMode=type==='integer'?'numeric':'decimal';
     if(type==='date')i.type='date';
-    i.value=(kind==='survey'?survey()[id]:extra()[id])??'';
-    i.addEventListener('input',()=>{
+    if(kind==='extra')i.value=extra()[id]??'';
+    i.addEventListener(i.tagName==='SELECT'?'change':'input',()=>{
       if(kind==='survey'){
         const vals=getMeta().hwSurvey06||{}, old=vals[id];if(i.value.trim())vals[id]=i.value;else delete vals[id];
         if(id==='E11'&&(!getMeta().name||getMeta().name===old)){setProjectName(i.value.trim());$('guideProject').textContent=i.value.trim()||'現場名未設定';}
@@ -180,13 +233,18 @@ function installHWGuide({getMeta,save,queueSave,readRef,writeRef,openSurvey,hasD
     const hint=node('p',key==='photo'?'写真はスマホ・タブレットのカメラで撮影して保存してください。この欄はチェックと枚数記録のみで、画像そのものを添付しません。':'終わった項目は確認済へ。対象外・要確認は理由をメモして、未確認のまま次へ進むこともできます。','guide-hint');
     body.append(hint);
     const bySurvey=Object.fromEntries(HWGuide.measuring.map(f=>[f[0],f]));
-    const fieldSets={
-      contact:[['E11','会社名・現場名','text'],['E8','調査日','date'],['L9','ご担当者','text'],['L13','設置先住所','text']],
-      source:[bySurvey.E19],inlet:[bySurvey.N27,bySurvey.N28],
-      flow:['N19','N20','N21','N22','N23','N26'].map(id=>bySurvey[id]),
-      quality:[bySurvey.N25],
-      customer:[['C46','お客様へのご連絡事項（現調票に反映）','text']]
-    };
+    const allFields=Object.fromEntries(HWSurvey.fields.flatMap(x=>x[1]).map(f=>[f[0],f]));
+    const fieldSets=Object.fromEntries(Object.entries({
+      contact:['E11','E8','E9','E10','L8','L9','L11','L13','L10','L14','O14','L15'],
+      source:['E19','F20','H20','F21','H21'],inlet:['N27','N28','E22','G25','G26'],
+      flow:['N19','N20','N21','N22','N23','N26'],quality:['N25'],
+      model:['E13','H13'],tank:['E14','H14'],pump:['E15','H15'],
+      locations:['G32','G33'],surface:['G34','G35','G36','H36'],
+      space:['E23','H23','N33','N34'],hole:['N32','O32'],power:['G27','G28'],signal:['N35'],
+      fixtures:['G40','H40','G41','H41','G42','H42','N40','O40','N41','O41'],
+      customer:['C46']
+    }).map(([k,ids])=>[k,ids.map(id=>allFields[id])]));
+
     const extras={selection:[...HWGuide.preFields.map(x=>x[0]),'required'],quality:['chlorine'],judge:['required','measuringNote'],
       tank:['tankClearCM'],drain:['drainSlope','drainGap'],feed:['feedM'],pure:['pureM','pumpM'],out:['outM'],waste:['wasteM'],routeExtra:['routeNote'],phOther:['photoCount'],contractor:['contractorNote'],handoff:['submissionNote']};
     const ruleSets={inlet:'diameter',judge:'flow',tank:'tankClear',drain:'drainSlope,drainGap',feed:'feed',pure:'pure,pump',out:'out',waste:'waste',phOther:'photos'};
@@ -236,8 +294,16 @@ function installHWGuide({getMeta,save,queueSave,readRef,writeRef,openSurvey,hasD
         }
 
       }
-      for(const f of fieldSets[id]||[])fields.append(inputField(f[0],f[1],f[2]===undefined?'number':f[2],'survey'));
+      for(const f of fieldSets[id]||[])fields.append(inputField(f[0],f[1],f[2]===undefined?'text':f[2],'survey'));
       if(id==='selection'){
+        const copy=node('button','事前資料から現調票の空欄を入力');copy.type='button';copy.id='guidePrefill';copy.addEventListener('click',async()=>{
+          const vals=survey(), proposed=HWGuide.prefillCandidates(extra(),vals,HWSurvey.choices), rows=Object.entries(proposed);
+          if(!rows.length){alert('入力できる空欄がありません。測定値は現地で入力してください。');return;}
+          if(!confirm('現在の現場：'+(getMeta().name||'未設定')+'\n事前資料：'+(extra().preSite||'未設定')+'\n'+rows.map(([k,v])=>allFields[k]?.[1]+'：'+v).join('\n')+'\n空欄だけ反映。機種・担当者は仮情報として現地で確認してください。'))return;
+          getMeta().hwSurvey06={...vals,...proposed};
+          if(!getMeta().name&&proposed.E11)setProjectName(proposed.E11);
+          const top=dlg.scrollTop;persist();render();await flush();dlg.scrollTop=top;
+        });fields.append(copy);
         const details=node('details',undefined,'guide-presel-fields');details.open=!extra().preSite;
         details.append(node('summary','事前選定情報を手入力・修正する'));
         const edit=node('div',undefined,'guide-fields');
@@ -283,11 +349,11 @@ function installHWGuide({getMeta,save,queueSave,readRef,writeRef,openSurvey,hasD
   }
   async function move(i){
     if(busy||i<0||i>=HWGuide.steps.length)return;
-    state.step=i;$('guideNavPanel').open=false;render();await flush();dlg.scrollTop=0;
+    state.step=i;$('guideNavPanel').open=false;render();await flush();dlg.scrollTop=0;guidePositions.set(getMeta().id,{step:i,top:0});
   }
   async function close(toSurvey=false){
     if(busy)return;busy=true;
-    try{if(!await flush())return;dlg.close();if(toSurvey)openSurvey();}finally{busy=false;}
+    try{if(!await flush())return;guidePositions.set(getMeta().id,{step:state.step,top:dlg.scrollTop});dlg.close();if(toSurvey)openSurvey();}finally{busy=false;}
   }
   function downloadSummary(){
     const m=getMeta(), vals=survey();
@@ -323,11 +389,11 @@ function installHWGuide({getMeta,save,queueSave,readRef,writeRef,openSurvey,hasD
     $('openGuide').closest('details')?.removeAttribute('open');
     const t=++session; preSites=[]; preReference=null; state=HWGuide.clean(getMeta().hwGuide);ref=state.ref||null;
     saved.textContent='現場ごとの下書きに保存します';$('guideProject').textContent=getMeta().name||survey().E11||'現場名未設定（STEP1で入力できます）';
-    sourceMessage();$('guideNavPanel').open=false;render();dlg.showModal();dlg.scrollTop=0;
+    sourceMessage();$('guideNavPanel').open=false;render();dlg.showModal();const place=guidePositions.get(getMeta().id);const restore=()=>{dlg.scrollTop=place?.step===state.step?place.top:0};restore();requestAnimationFrame(()=>{if(t===session&&dlg.open)restore()});
     if(ref){try{if(!await readRef())await writeRef(ref)}catch{} }
     else {try{
       const r=await readRef();if(t!==session||!dlg.open||ref||!r)return;
-      ref=HWGuide.parseReference(r);state.ref=ref;sourceMessage();render();await flush();
+      ref=HWGuide.parseReference(r);state.ref=ref;sourceMessage();render();await flush();restore();
     }catch(e){if(t===session)notice.textContent='現場基準未読込。設定ファイルを選んでください。';}}
   });
   $('openGuide').hidden=false;
