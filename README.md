@@ -45,3 +45,6 @@ COCOMI WORKS シリーズの現場現調図アプリの**お試し版**です。
 
 ### v1.78 staging: flow highlights
 Each stage has a prominent concise action, verification owner, escalation conditions, and numeric criteria from the loaded private reference. No draft-schema or sync changes.
+
+### v1.79 staging: survey references and mailbox
+The guide groups preselection, request PDF, and manual. Site PDFs can be registered from a local file or after a separate, user-initiated Gmail read-only connection (Gmail API must be enabled for the existing Gencho OAuth client). The list is bounded to manufacturer survey messages; only a selected PDF, with confirmation of site and document role, is stored with the draft. The draft still uses its normal 10 MiB Drive limit; each source PDF is limited to 1.5 MiB. The existing appointment name can be copied to the form only after confirmation. No automatic OCR or extraction from arbitrary PDFs, sending, deletion, or background polling. First-stage contractors need not be on site: note store contact, observed conditions and later manufacturer/contractor confirmation.

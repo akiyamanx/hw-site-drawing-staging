@@ -76,3 +76,15 @@
 .guide-keypoints .guide-key-criteria{margin-top:8px!important;border-radius:8px;padding:8px;background:#fff;font-weight:650}
 .guide-nav-key{display:block;font-size:12px;font-weight:500;margin-top:3px;line-height:1.35}
 #guideNav button strong{display:block}
+
+#guideDocBar{background:#eaf2f8;border:1px solid #b1c7d9;border-radius:10px;padding:9px;margin:8px 0}
+.guide-doc-buttons{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-top:6px}
+.guide-doc-buttons #guideManualOpen{grid-column:1/-1}
+#guideDocsDialog{box-sizing:border-box;width:min(680px,calc(100vw - 18px));max-height:90dvh;overflow:auto;padding:16px;border-radius:14px;background:#fff;color:#172f40;border:1px solid #9daebd;line-height:1.5}
+#guideDocsDialog::backdrop{background:#102539b0}
+#guideDocsDialog button,#guideDocsDialog summary{font:inherit;min-height:46px;cursor:pointer;padding:8px;border-radius:8px}
+#guideDocsDialog button{background:#e6f0f8;border:1px solid #92b6cb;color:#174d72}
+#guideDocsDialog [hidden]{display:none!important}
+#guideDocsDialog a{display:block;padding:9px 0;color:#124b72;overflow-wrap:anywhere}
+#guideDocsMailPanel,#guideDocsSummary{padding:9px;background:#f0f6fa;border-radius:8px;margin:8px 0;overflow-wrap:anywhere}
+.guide-mail-result{border-top:1px solid #a5b8c9;padding:8px 0;overflow-wrap:anywhere}

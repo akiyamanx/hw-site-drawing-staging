@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>COCOMI現調図 v1.78</title>
+<title>COCOMI現調図 v1.79</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0a9396">
 <meta name="mobile-web-app-capable" content="yes">
@@ -508,11 +508,11 @@ const AppProfile = (() => {
     if (!staging || typeof document === "undefined") return;
     const title = document.title || "";
     if (title && title.indexOf("（お試し）") === -1) {
-      document.title = title.replace("COCOMI現調図", "COCOMI現調図（お試し）").replace(/\bv1\.78\b/, "v1.78-stg");
+      document.title = title.replace("COCOMI現調図", "COCOMI現調図（お試し）").replace(/\bv1\.79\b/, "v1.79-stg");
     }
     const h1 = document.querySelector(".brandBlock h1");
     if (h1 && h1.textContent.indexOf("（お試し）") === -1) {
-      h1.textContent = h1.textContent.replace("COCOMI現調図", "COCOMI現調図（お試し）").replace(/\bv1\.78\b/, "v1.78-stg");
+      h1.textContent = h1.textContent.replace("COCOMI現調図", "COCOMI現調図（お試し）").replace(/\bv1\.79\b/, "v1.79-stg");
     }
     const app = document.querySelector("#homeGate .mg-app");
     if (app && app.textContent.indexOf("（お試し）") === -1) {
@@ -580,7 +580,7 @@ const AppProfile = (() => {
 
 <div class="card topBar">
   <div class="brandBlock">
-    <h1>COCOMI現調図 v1.78</h1>
+    <h1>COCOMI現調図 v1.79</h1>
     <div class="note">Sペン/1本指＝作図・編集 ／ 2本指＝拡大縮小・図面移動 ／ 倍率表示をタップ＝倍率選択</div>
     <button type="button" class="home-back-btn" id="homeBackBtn">← ホーム</button>
   </div>
@@ -1126,11 +1126,28 @@ https://github.com/nodeca/pako/blob/main/LICENSE
  <header class="guide-head"><div><h2 id="guideTitle">🧭 現調ガイド</h2><p id="guideProject"></p></div><button id="guideClose" type="button">保存して図面へ</button></header>
  <div class="guide-track"><progress id="guideProgress" value="0" max="1" aria-label="確認の進み具合"></progress><strong id="guideCount"></strong></div>
  <details id="guideRefPanel" class="guide-reference"><summary id="guideReferenceStatus" role="status"></summary><button id="guideChoose" type="button">現場基準ファイルを選ぶ</button><input id="guideFile" type="file" accept=".json,application/json" hidden></details>
- <button id="guideManualOpen" type="button" style="width:100%;margin:5px 0">📖 マニュアル原本PDFを見る</button>
+ <div id="guideDocBar"><strong>📚 現場資料</strong><div class="guide-doc-buttons">
+  <button id="guideDocSelection" type="button">事前機種選定・コスト試算</button>
+  <button id="guideDocRequest" type="button">業務依頼書</button>
+  <button id="guideManualOpen" type="button">📖 マニュアル原本PDFを見る</button>
+ </div></div>
  <details id="guideNavPanel"><summary id="guideNavSummary">工程一覧・移動</summary><nav id="guideNav" aria-label="現調の工程"></nav></details>
  <h2 id="guideStepTitle"></h2>
  <div id="guideBody"></div><div id="guidePending"></div>
  <footer class="guide-footer"><button id="guidePrev" type="button">← 前の工程</button><button id="guideNext" type="button">次の工程 →</button><button id="guideToSurvey" type="button">保存して現調票へ</button><p id="guideSaveStatus" role="status"></p></footer>
+</dialog>
+<dialog id="guideDocsDialog" aria-labelledby="guideDocsTitle">
+ <div class="survey-head"><h2 id="guideDocsTitle">現場資料</h2><button id="guideDocsClose" type="button">ガイドに戻る</button></div>
+ <p id="guideDocsSite"></p><div id="guideDocsSummary"></div>
+ <p id="guideDocsStatus" role="status"></p>
+ <div class="guide-doc-buttons"><button id="guideDocsView" type="button" hidden>原本PDFを開く</button><button id="guideDocsDownload" type="button" hidden>PDFを端末に書き出す</button><button id="guideDocsChoose" type="button">端末のPDFを登録</button><input id="guideDocsFile" type="file" accept=".pdf,application/pdf" hidden></div>
+ <p class="guide-hint">登録したPDFはこの現場の下書きに保存され、通常のDrive同期で別端末へ送れます（各1.5MBまで）。選定値や担当者は原本と照合してください。</p>
+ <details id="guideDocsMailPanel"><summary>📧 メールからPDFを取り込む（読み取り専用・試験）</summary>
+  <p>Googleに別途接続して、直近のマーフィード現調関連メールから選んだPDFだけを保存します。送信・削除はしません。</p>
+  <button id="guideDocsConnect" type="button">Gmailにつなぐ</button><button id="guideDocsDisconnect" type="button">切断</button>
+  <p id="guideDocsAccount" role="status">未接続</p><button id="guideDocsSearch" type="button" disabled>現調関連メールを探す</button>
+  <div id="guideDocsResults"></div><a id="guideDocsGmail" href="https://mail.google.com/" target="_blank" rel="noopener">Gmailで元のメールを探す</a>
+ </details>
 </dialog>
 <dialog id="guideManualDialog" aria-labelledby="guideManualTitle">
  <div class="survey-head"><h2 id="guideManualTitle">📖 現調マニュアル原本</h2><button id="guideManualClose" type="button">ガイドに戻る</button></div>
@@ -1144,7 +1161,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
  </div>
  <p>別端末から受け取る場合は「端末間の同期」→「Driveの原本PDFを取得」を使ってください。図面とは別に保存します。</p>
 </dialog>
-<link rel="stylesheet" href="hw-guide.css?v=1.78">
+<link rel="stylesheet" href="hw-guide.css?v=1.79">
 <dialog id="surveyDialog" aria-labelledby="surveyTitle">
  <div class="survey-head"><h2 id="surveyTitle">⑥ HW現地調査票（試験）</h2><button id="surveyClose" type="button">保存して図面へ</button></div>
  <p>調査票の記入内容はこの図面の下書きと一緒に保存されます。未測定は空欄、測定値のゼロは「0」で入力します。</p>
@@ -1403,9 +1420,11 @@ const HWExcel=(()=>{
 })();
 </script>
 <script src="hw-survey.js?v=1.74"></script>
-<script src="hw-guide.js?v=1.78"></script>
-<script src="hw-guide-ui.js?v=1.78"></script>
-<script src="hw-drive-sync.js?v=1.78"></script>
+<script src="hw-guide.js?v=1.79"></script>
+<script src="hw-mail-transport.js?v=1.79"></script>
+<script src="hw-mail-source.js?v=1.79"></script>
+<script src="hw-guide-ui.js?v=1.79"></script>
+<script src="hw-drive-sync.js?v=1.79"></script>
 <script>
 (()=>{
 const NS='http://www.w3.org/2000/svg';
@@ -1604,7 +1623,7 @@ const catalog={
    ondaWpt1a:{label:'同径チーズ 20A（WPT1A-20-S）',name:'同径チーズ',kind:'ondaWpt1a',formalId:'onda_wpt1a_20s',w:1.6,h:1.61,pos:'bottom',fontSize:.26},
    ondaWpl3a:{label:'同径エルボ 20A（WPL3A-20-S）',name:'同径エルボ',kind:'ondaWpl3a',formalId:'onda_wpl3a_20s',w:1.5,h:1.83,pos:'bottom',fontSize:.26},
    ondaOt080:{label:'砲金プラグ R3/4（OT-080）',name:'砲金プラグ',kind:'ondaOt080',formalId:'onda_ot080',w:1.3,h:1.12,pos:'bottom',fontSize:.26},
-   nippoPdj3:{label:'日邦バルブ 3連ヘッダー（PDジョイント3口・エルボ型）',name:'日邦 3連ヘッダー',kind:'nippoPdj3',formalId:'nippo_pdj3l',w:2.6,h:1.78,pos:'bottom',fontSize:.26}
+   nippoPdj3:{label:'日邦バルブ 3連ヘッダー（PDジョイント3口・エルボ型）',name:'日邦 3連ヘッダー',kind:'nippoPdj3',formalId:'nippo_pdj3l',w:2.6,h:1.79,pos:'bottom',fontSize:.26}
   }
  },
  electrical:{
@@ -4932,7 +4951,7 @@ if(AppProfile.staging){
  });
 }
 if(AppProfile.staging){
- installHWGuide({getMeta:()=>projectMeta,save:()=>saveAutosave(true),queueSave:()=>scheduleAutosave(),readRef:async()=> (await dbGet('guide:reference'))?.ref,writeRef:ref=>dbPut({key:'guide:reference',kind:'guideReference',ref}),openSurvey:()=>surveyBtn.click(),hasDrawing:()=>!!(objects.length||walls.length||doors.length),setProjectName:name=>{projectMeta.name=name;syncProjectMetaUi()}});
+ installHWGuide({getMeta:()=>projectMeta,save:()=>saveAutosave(true),queueSave:()=>scheduleAutosave(),readRef:async()=> (await dbGet('guide:reference'))?.ref,writeRef:ref=>dbPut({key:'guide:reference',kind:'guideReference',ref}),openSurvey:()=>surveyBtn.click(),hasDrawing:()=>!!(objects.length||walls.length||doors.length),setProjectName:name=>{projectMeta.name=name;syncProjectMetaUi()},getMailClient:()=>localStorage.getItem(AppProfile.storageKey('hwSyncClientId'))||''});
 }
 
 if(AppProfile.staging){

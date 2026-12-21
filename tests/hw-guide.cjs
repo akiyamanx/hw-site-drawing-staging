@@ -60,3 +60,17 @@ test('all stages show action, counterpart and escalation conditions; thresholds 
  assert.match(G.stageCriteria('route',null),/原本確認/);
  assert.match(G.stageCriteria('photo',{minPhotos:17}),/17枚以上/);
 });
+test('planned contact is only a recognizable appointment name, not an arbitrary value',()=>{
+ assert.equal(G.plannedContact('12/22 10:00 テスト様'),'テスト様');
+ assert.equal(G.plannedContact('12/23 午後 架空店長'),'架空店長');
+ assert.equal(G.plannedContact('未定'),'');
+});
+test('original PDFs are kept per allowed role in draft, and unrecognized fields are discarded',()=>{
+ const data=Buffer.from('%PDF-1.4\nfixture').toString('base64');
+ const docs={selection:{name:'架空.pdf',data,gmailId:'abcdef123456',account:'test@example.invalid'},request:{name:'bad.html',data},bad:{name:'x.pdf',data}};
+ const clean=G.clean({documents:docs});
+ assert.deepEqual(Object.keys(clean.documents),['selection']);
+ assert.equal(clean.documents.selection.data,data);
+ assert.equal(clean.documents.selection.gmailId,'abcdef123456');
+ const fresh=G.clean({});assert.equal(fresh.documents,undefined);
+});
