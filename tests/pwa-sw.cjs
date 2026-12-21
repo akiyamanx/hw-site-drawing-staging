@@ -91,12 +91,12 @@ function makeEnv(opt) {
   };
 }
 
-test("控えの名前はお試し版用 hwdraw-stg-v1.72-stg で、本番用とは分かれている", () => {
+test("控えの名前はお試し版用 hwdraw-stg-v1.75-stg で、本番用とは分かれている", () => {
   const e = makeEnv();
-  assert.equal(e.out.CACHE_NAME, "hwdraw-stg-v1.72-stg");
+  assert.equal(e.out.CACHE_NAME, "hwdraw-stg-v1.75-stg");
   assert.equal(e.out.IS_STAGING, true);
   assert.equal(e.out.ownCache("hwdraw-stg-v1.67-stg"), true);
-  assert.equal(e.out.ownCache("hwdraw-stg-v1.72-stg"), true);
+  assert.equal(e.out.ownCache("hwdraw-stg-v1.75-stg"), true);
   assert.equal(e.out.ownCache("hwdraw-v1.69"), false);
   assert.equal(e.out.ownCache("hwdraw-v1.67"), false);
   assert.equal(e.out.ownCache("hwpc-staging-v2.4-stg"), false);
@@ -106,13 +106,14 @@ test("控えの名前はお試し版用 hwdraw-stg-v1.72-stg で、本番用と�
 test("ASSETS は実在し、オープニングと manifest・アイコンを含む", () => {
   const e = makeEnv();
   for (const asset of e.out.ASSETS) {
-    const rel = asset.replace(/^\.\//, "");
+    const rel = asset.replace(/^\.\//, "").split("?")[0];
     const file = path.join(ROOT, rel === "" ? "index.html" : rel);
     assert.ok(fs.existsSync(file), asset + " が無い");
   }
   const need = ["./manifest.webmanifest", "./opening.js", "./opening-scene.js", "./opening-audio.js", "./opening.css", "./icons/icon-192.png", "./icons/icon-512.png", "./icons/icon-maskable-192.png", "./icons/icon-maskable-512.png", "./icons/apple-touch-icon.png"];
   for (const n of need) assert.ok(e.out.ASSETS.includes(n), n);
-  assert.ok(e.out.ASSETS.includes("./hw-survey.js"));
+  assert.ok(e.out.ASSETS.includes("./hw-survey.js?v=1.74"));
+  for(const path of ["./hw-guide.js?v=1.75","./hw-guide-ui.js?v=1.75","./hw-guide.css?v=1.75"]) assert.ok(e.out.ASSETS.includes(path),path);
 });
 
 test("別オリジン・他アプリのパス・非GET・認証付きは respondWith しない", () => {
@@ -132,10 +133,10 @@ test("別オリジン・他アプリのパス・非GET・認証付きは respond
 });
 
 test("起動時に、このアプリのお試し版の古い控えだけ消す。本番や他アプリの控えは残す", async () => {
-  const e = makeEnv({ existingCaches: ["hwdraw-stg-v1.67-stg", "hwdraw-stg-v1.72-stg", "hwdraw-v1.67", "hwdraw-v1.69", "hwpc-staging-v2.4-stg", "hwpc-main-v2.4", "gyomupro-stg-v130", "gyomupro-v101"] });
+  const e = makeEnv({ existingCaches: ["hwdraw-stg-v1.67-stg", "hwdraw-stg-v1.75-stg", "hwdraw-v1.67", "hwdraw-v1.69", "hwpc-staging-v2.4-stg", "hwpc-main-v2.4", "gyomupro-stg-v130", "gyomupro-v101"] });
   await e.fire("activate");
   const keys = [...e.stores.keys()].sort();
-  assert.deepStrictEqual(keys, ["gyomupro-stg-v130", "gyomupro-v101", "hwdraw-stg-v1.72-stg", "hwdraw-v1.67", "hwdraw-v1.69", "hwpc-main-v2.4", "hwpc-staging-v2.4-stg"]);
+  assert.deepStrictEqual(keys, ["gyomupro-stg-v130", "gyomupro-v101", "hwdraw-stg-v1.75-stg", "hwdraw-v1.67", "hwdraw-v1.69", "hwpc-main-v2.4", "hwpc-staging-v2.4-stg"]);
   assert.ok(e.self._claimed);
 });
 

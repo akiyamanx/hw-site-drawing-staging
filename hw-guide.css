@@ -1,0 +1,49 @@
+#guideDialog{box-sizing:border-box;width:min(740px,calc(100vw - 14px));max-height:94dvh;padding:14px;background:#f2f6fa;color:#142537;border:1px solid #aab9c6;border-radius:16px;overflow:auto;font-size:16px;line-height:1.55}
+#guideDialog::backdrop{background:#071b30bb}
+#guideDialog h2,#guideDialog h3,#guideDialog p{margin:0}
+#guideDialog button,#guideDialog select{min-height:46px;font:inherit;cursor:pointer;border:1px solid #a5b8c9;border-radius:10px;background:#fff;color:#17364e;padding:7px 10px;white-space:normal}
+#guideDialog button:disabled{opacity:.4;cursor:not-allowed}
+.guide-head{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap}
+#guideProject{font-size:14px;overflow-wrap:anywhere;color:#426174}
+.guide-track{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 0}
+#guideProgress{height:20px;flex:1;min-width:100px;accent-color:#15715c}
+#guideCount{font-size:14px}
+.guide-reference{background:#e2eef7;border-radius:10px;padding:8px 10px;margin:6px 0}
+.guide-reference summary,#guideNavPanel summary{cursor:pointer;font-weight:650;min-height:36px;display:list-item;padding:5px 0}
+.guide-reference button{margin-top:5px}
+#guideNavPanel{background:#fff;border:1px solid #c4d2dd;border-radius:10px;padding:4px 10px;margin:8px 0}
+#guideNavPanel summary{font-size:15px}
+#guideReferenceStatus{flex:1;min-width:min(100%,200px);font-size:14px}
+#guideNav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:12px 0}
+#guideNav button{font-size:14px;min-height:42px;text-align:left}
+#guideNav [aria-current="step"],#guideNext{background:#124b72;color:#fff;border-color:#124b72;font-weight:700}
+#guideStepTitle{font-size:1.35rem;border-left:5px solid #197b90;padding:4px 8px;margin-bottom:10px!important}
+.guide-hint{font-size:14px;color:#425c6b;margin:8px 0!important}
+.guide-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,155px),1fr));gap:8px;background:#fff;border:1px solid #c4d2dd;padding:12px;border-radius:12px;margin:8px 0}
+.guide-field{display:block;font-weight:600;font-size:15px}
+#guideDialog input:not([type="file"]),#guideDialog textarea,#guideDialog select{display:block;box-sizing:border-box;width:100%;min-height:46px;padding:9px;border:1px solid #a5b8c9;border-radius:8px;background:#fff;color:#142537;font:inherit;font-size:16px}
+#guideDialog textarea{min-height:62px;resize:vertical}
+.guide-result,.guide-fields .guide-hint{grid-column:1/-1;background:#e6f1f5;padding:10px;border-radius:8px;font-weight:650}
+.guide-warn{background:#fff0cf;color:#7e3500}
+.guide-card{border:1px solid #c4d2dd;border-left:5px solid #a7b8c5;border-radius:12px;margin:10px 0;padding:12px;background:#fff;overflow-wrap:anywhere}
+.guide-card[data-status="done"]{border-left-color:#16945e;background:#f4fdf7}
+.guide-card[data-status="hold"]{border-left-color:#ca7600;background:#fffbef}
+.guide-card[data-status="na"]{border-left-color:#777caa;background:#f6f5ff}
+.guide-card h3{font-size:17px;line-height:1.45}
+.guide-detail{padding:8px;border-radius:8px;background:#edf7f8;margin:9px 0!important;white-space:pre-line;font-size:15px}
+.guide-state-label{display:block;margin:8px 0;font-size:14px}
+#guidePending:not(:empty){background:#fff4de;border:1px solid #e5bd77;border-radius:12px;padding:12px;margin:12px 0}
+.guide-footer{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;position:sticky;bottom:-14px;background:#f2f6fa;padding:9px 0;z-index:2}
+#guideToSurvey,#guideSaveStatus{grid-column:1/-1}
+#guideSaveStatus{font-size:13px;color:#426174}
+.guide-brief{background:#e6f5f0;border:1px solid #b4dacd;padding:8px 10px;border-radius:10px;margin:10px 0}
+.guide-brief summary{font-weight:700;min-height:36px;cursor:pointer}
+.guide-brief p{font-size:15px;margin:6px 0!important}
+.guide-input-help{display:block;font-weight:400;font-size:13px;line-height:1.45;color:#426174;margin-top:6px}
+#guideDialog .guide-jump{width:100%;margin:5px 0}
+.guide-assessments{grid-column:1/-1;display:grid;gap:8px}
+.guide-assessment{border:2px solid #d1dce4;border-radius:10px;background:#f5f7f9;padding:10px;font-size:15px}
+.guide-assessment strong{display:block;font-size:16px;margin-bottom:5px}
+.guide-assessment[data-result="clear"]{border-color:#27865e;background:#e9f8ee;color:#154f31}
+.guide-assessment[data-result="over"]{border-color:#bf7118;background:#fff0d6;color:#723b07}
+.guide-assessment[data-result="unknown"]{border-color:#9aabba;background:#f5f8fa;color:#354c5d}

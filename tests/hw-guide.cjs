@@ -1,0 +1,41 @@
+const test=require('node:test'),assert=require('node:assert/strict'),G=require('../hw-guide.js');
+test('all steps are unique and nothing is checked by default',()=>{
+ const ids=G.steps.flatMap(s=>s[2].map(x=>x[0]));
+ assert.equal(new Set(ids).size,ids.length);assert.equal(G.progress(G.clean()).done,0);assert.ok(ids.length>=40);
+});
+test('hold and unexplained N/A count as outstanding',()=>{
+ const s=G.clean({checks:{kit:'done',selection:'na',contact:'hold',use:'na'},notes:{use:'理由'}});
+ assert.equal(G.progress(s).done,2);assert.equal(G.resolved(s,'contact'),false);
+});
+test('zero is recorded; missing or nonnumeric is not',()=>{assert.equal(G.number('０'),0);assert.equal(G.number(''),null);assert.equal(G.number('-'),null);});
+test('no release without reference, adequate photos and measured flow',()=>{
+ const s=G.clean({extra:{photoCount:'14',required:'24.2'}});
+ const ref=G.parseReference({schema:'COCOMIFieldGuideReference1',title:'fixture',minPhotos:15,details:Object.fromEntries(G.steps.flatMap(s=>s[2].map(([id])=>[id,'synthetic'])))});
+ assert.ok(G.summary(s,{N21:'12.6'},ref).some(x=>x.includes('流量不足')));
+ assert.ok(G.summary(s,{N21:'24.2'},ref).some(x=>x.includes('撮影枚数')));
+ assert.ok(G.summary(s,{N21:'24.2'},null).some(x=>x.includes('基準ファイル')));
+ assert.throws(()=>G.parseReference({schema:'COCOMIFieldGuideReference1',title:'bad',minPhotos:0,details:{kit:'invalid'}}));
+ assert.throws(()=>G.parseReference({schema:'COCOMIFieldGuideReference1',title:'bad',minPhotos:15,details:{kit:'incomplete'}}));
+});
+test('only known keys survive untrusted imported metadata',()=>{
+ const s=G.clean({checks:{kit:'done',intruder:'done'},extra:{photoCount:'15',intruder:'bad'},step:99});
+ assert.deepEqual(s.checks,{kit:'done'});assert.deepEqual(s.extra,{photoCount:'15'});assert.equal(s.step,0);
+});
+
+test('numeric conditions show limits, correct difference, missing and boundary cases',()=>{
+ const s=G.clean({extra:{required:'24.2',photoCount:'15',feedM:'15.1',tankClearCM:'15',drainSlope:'2'}});
+ const limits={meterDiameter:20,tankClear:15,drainSlope:2,drainGap:30,feed:15,pure:10,pump:5,out:35,waste:12};
+ const r=G.parseReference({schema:'COCOMIFieldGuideReference1',title:'fixture',minPhotos:15,limits,details:Object.fromEntries(G.steps.flatMap(s=>s[2].map(([id])=>[id,'synthetic'])))});
+ const read=(vals,id)=>G.assessments(s,vals,r).find(x=>x.id===id);
+ assert.equal(read({N21:'24.8'},'flow').state,'clear');
+ assert.match(read({N21:'24.8'},'flow').message,/0.6 L\/分/);
+ assert.equal(read({N21:'24.2'},'flow').state,'clear');
+ assert.equal(read({N21:'24.1'},'flow').state,'over');
+ assert.equal(read({N21:''},'flow').state,'unknown');
+ assert.equal(read({N28:'15'},'diameter').state,'over');
+ assert.equal(read({},'feed').state,'over');
+ assert.equal(read({},'tankClear').state,'clear');
+ assert.equal(read({},'drainGap').state,'unknown');
+ assert.equal(read({},'photos').state,'clear');
+ s.extra.required='0';assert.equal(read({N21:'24.8'},'flow').state,'unknown');
+});
