@@ -9,7 +9,7 @@ test('hold and unexplained N/A count as outstanding',()=>{
 });
 test('zero is recorded; missing or nonnumeric is not',()=>{assert.equal(G.number('０'),0);assert.equal(G.number(''),null);assert.equal(G.number('-'),null);});
 test('no release without reference, adequate photos and measured flow',()=>{
- const s=G.clean({extra:{photoCount:'14',required:'24.2'}});
+ const s=G.clean({extra:{preModel:'HW-20KP2',photoCount:'14',required:'24.2'}});
  const ref=G.parseReference({schema:'COCOMIFieldGuideReference1',title:'fixture',minPhotos:15,details:Object.fromEntries(G.steps.flatMap(s=>s[2].map(([id])=>[id,'synthetic'])))});
  assert.ok(G.summary(s,{N21:'12.6'},ref).some(x=>x.includes('流量不足')));
  assert.ok(G.summary(s,{N21:'24.2'},ref).some(x=>x.includes('撮影枚数')));
@@ -23,7 +23,7 @@ test('only known keys survive untrusted imported metadata',()=>{
 });
 
 test('numeric conditions show limits, correct difference, missing and boundary cases',()=>{
- const s=G.clean({extra:{required:'24.2',photoCount:'15',feedM:'15.1',tankClearCM:'15',drainSlope:'2'}});
+ const s=G.clean({extra:{preModel:'HW-20KP2',required:'24.2',flowBasisConfirmed:'yes',photoCount:'15',feedM:'15.1',tankClearCM:'15',drainSlope:'2'}});
  const limits={meterDiameter:20,tankClear:15,drainSlope:2,drainGap:30,feed:15,pure:10,pump:5,out:35,waste:12};
  const r=G.parseReference({schema:'COCOMIFieldGuideReference1',title:'fixture',minPhotos:15,limits,details:Object.fromEntries(G.steps.flatMap(s=>s[2].map(([id])=>[id,'synthetic'])))});
  const read=(vals,id)=>G.assessments(s,vals,r).find(x=>x.id===id);
@@ -80,4 +80,22 @@ test('source candidates fill only named blank fields and never put assumptions i
  const v=G.prefillCandidates(p,{E11:'既存現場',N21:'12.6'},options);
  assert.equal(v.E11,undefined);assert.equal(v.L9,'テスト様');assert.equal(v.E13,'本体（HW-14KR2）');assert.equal(v.H14,'1');assert.equal(v.H13,'1');assert.equal(v.H15,'1');
  for(const id of ['N21','N25','E19','E8'])assert.equal(v[id],undefined);
+});
+
+test('Ishida revised KP and KR comparison uses matching pressure and temperature only',()=>{
+ const calc=(extra,vals)=>G.assessments(G.clean({extra}),vals,null,'measure').find(x=>x.id==='flow');
+ const kp={flowBasisConfirmed:'yes',preModel:'HW-20KP2',required:'24.2',preRequiredLow:'12',preOpPressure:'0.4'};
+ const kr={flowBasisConfirmed:'yes',preModel:'HW-14KR2',required:'24.2',preRequiredLow:'20',preOpPressure:'0.4（機器運転圧力）'};
+ assert.equal(calc(kp,{N21:'24.3',N22:'10'}).state,'clear');
+ assert.match(calc(kp,{N21:'24.1'}).message,/不足.*マーフィード/);
+ assert.equal(calc(kr,{N21:'19.3',N22:'30',N26:'0.4'}).state,'unknown');
+ assert.equal(calc(kr,{N23:'21',N22:'10'}).state,'clear');
+ assert.equal(calc({...kr,flowBasisConfirmed:''},{N23:'21'}).state,'unknown');
+ assert.equal(calc(kr,{N23:'19.3'}).state,'over');
+ assert.equal(calc(kr,{N23:'20'}).state,'unknown');
+ assert.equal(calc({...kr,preRequiredLow:''},{N23:'99'}).state,'unknown');
+ assert.equal(calc({...kr,preOpPressure:''},{N23:'99'}).state,'unknown');
+ assert.equal(calc({...kr,preOpPressure:'0.45 MPa',flowMeasuredPressure:'0.450',flowMeasuredRate:'21'},{}).state,'clear');
+ assert.equal(calc({...kr,preOpPressure:'0.45',flowMeasuredPressure:'0.4',flowMeasuredRate:'21'},{}).state,'unknown');
+ assert.equal(calc({...kr,preModel:''},{N23:'99',N21:'99',E13:'本体（HW-14KR2）'}).state,'unknown');
 });

@@ -152,3 +152,6 @@
 .sheet-preview-cell[data-entry=missing]{background:#fff1b3!important}
 .sheet-preview-drawing{position:absolute;display:grid;place-items:center;border:1px solid #9aabb8;background:white;color:#40586b}
 .sheet-preview-drawing img{width:100%;height:100%;object-fit:contain}
+
+.guide-field.guide-basis-check{grid-column:1/-1;display:flex;align-items:center;gap:8px;min-height:44px}
+.guide-field.guide-basis-check input{width:22px;min-height:22px;margin:0;flex:none;accent-color:#15716a}

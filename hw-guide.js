@@ -39,7 +39,7 @@ const HWGuide = (() => {
   // Each entry: one-line flow label, action, counterpart, condition that needs escalation.
   const keyPoints = {
     prep:['接続先と台数を照合','営業が事前に聞き取った接続用途・台数を店舗で照合する。洗車機・高圧洗浄機・洗濯機など、純水にするものを一つずつ確認。使用回数と同時使用も念のため確認。写真は各工程の作業中にも撮る。','店舗責任者：接続希望と使い方／メーカー担当：事前選定の内容','候補と現場の希望が違う、必要流量が空欄・計算エラーならメーカーへ。仮選定を確定扱いにしない。'],
-    measure:['測定値で候補を判定','引込予定位置で測定口径を確認（測定口径と施工分岐径は別）。動水圧0.2 MPaの実測流量を最高水温時の必要流量と比較。水源・TDS・残留塩素も確認。井戸水は採水、復旧後は漏れ確認。','店舗責任者：水源・測定許可／メーカー担当：流量不足・採水の確認','流量不足・必要値不明・適切な口径で測れない場合は機種確定を保留し、メーカーへ相談。'],
+    measure:['測定値で候補を判定','引込予定位置で測定口径を確認（測定口径と施工分岐径は別）。KPは0.2 MPa・最高水温、KRは試算シート⑶の運転圧力・最低水温で比較。水源・TDS・残留塩素も確認。井戸水は採水、復旧後は漏れ確認。','店舗責任者：水源・測定許可／メーカー担当：流量不足・採水の確認','流量不足・必要値不明・適切な口径で測れない場合は機種確定を保留し、メーカーへ相談。'],
     size:['本体・タンク・ポンプの寸法','機種候補が決まってから3点の寸法、タンクの吐水口と保守余裕、屋外カバー・物置、送水ポンプの接続能力を確認。','メーカー担当：機種と仕様、接続先の上限／店舗：使えるスペース','仮機種未確定、置けない、接続先がポンプの能力を超える場合は配置・仕様の確定を保留。'],
     layout:['安全・動線を優先して提案','洗車場と給排水に近い場所を優先。タンクとポンプは一緒に置き、床・漏水時の影響・動線・保守・排水を確認。既設水栓全部への接続希望などは基本工事内の案を先に検討し、現地に案を示す。','店舗責任者：置き場所、動線、排水先の合意／メーカー担当：例外工事','排水条件を満たさない、設置案に合意がない場合は確定しない。追加工事は別途相談。'],
     route:['基本工事内か・切替を確認','各配管を実際のルートに沿って測り、接続機器の型式・口径・切替方法を確認。配管が通行や高所にかかる箇所も残す。','店舗責任者：通路と既存水道水ライン／メーカー担当：機器別切替方式・基本工事外の扱い','距離超過・接続先追加・高所や貫通が必要なら備考へ記録し、追加工事・再選定の要否を相談。'],
@@ -50,7 +50,7 @@ const HWGuide = (() => {
   function stageCriteria(key,ref){
     const l=ref?.limits||{};
     const fmtLimit=(v,unit)=>typeof v==='number'&&Number.isFinite(v)?v+unit:'原本確認';
-    if(key==='measure')return '測定口径：'+fmtLimit(l.meterDiameter,'A以上')+' ／ 0.2 MPa実測流量 ≧ 最高水温時の必要流量';
+    if(key==='measure')return '測定口径：'+fmtLimit(l.meterDiameter,'A以上')+' ／ KP：0.2 MPa・最高水温 ／ KR：⑶の運転圧力・最低水温';
     if(key==='size')return 'タンク周囲：'+fmtLimit(l.tankClear,'cm以上');
     if(key==='layout')return '排水勾配：'+fmtLimit(l.drainSlope,'%以上')+' ／ 吐出口と水面：'+fmtLimit(l.drainGap,'mm以上');
     if(key==='route')return '給水→本体 '+fmtLimit(l.feed,'m以内')+' ／ 本体→タンク '+fmtLimit(l.pure,'m以内')+' ／ タンク→ポンプ '+fmtLimit(l.pump,'m以内')+' ／ 送水合計 '+fmtLimit(l.out,'m以内')+' ／ 排水 '+fmtLimit(l.waste,'m以内');
@@ -61,7 +61,7 @@ const HWGuide = (() => {
   // Tuple: ask / do, what to record, example (fictional).
   const prompts = {
     kit:['出発前に持ち物を実物で確認。計測器の電池、接続部材、採水容器、書類はある？','不足品・動作確認の結果を書く。','計測器動作OK、採水容器2本、予備接続金具あり'],
-    selection:['事前機種選定表を開き、本体・タンク・ポンプ・想定使用水量・最高水温時の必要流量を確認。空欄や計算エラーは担当者へ聞く。','事前選定欄へ転記。これは候補であって現地実測ではない。','候補機種A、タンク1基、必要流量は担当者確認待ち'],
+    selection:['事前機種選定表を開き、本体・タンク・ポンプ・想定使用水量・⑶の運転圧力・最低／最高水温時の必要流量を確認。空欄や計算エラーは担当者へ聞く。','事前選定欄へ転記。これは候補であって現地実測ではない。','候補機種A、タンク1基、必要流量は担当者確認待ち'],
     contact:['「今日はどなたに確認を取ればよいですか？ 営業中に測定で水を止めても大丈夫ですか？ 工事可能な曜日・時間、搬入車の駐車場所、通路や立入禁止箇所はありますか？」','責任者・連絡先は必要な範囲で、停止可能な時間、搬入・駐車条件を記録。','店長立会い、断水12〜13時のみ、裏口から搬入、来客用駐車不可'],
     use:['「営業から伺っている用途はこれで合っていますか？ 洗車機・高圧洗浄機・洗濯機など、純水にする機器と台数を確認させてください。」 相違や使用回数・同時使用は念のため確認し、選定変更はMFDへ。','各設備の用途、台数、型式、希望場所、最大使用回数・同時使用と時間を記録。','洗車機1台、高圧洗浄機1台、同時使用あり、8〜19時、奥の洗車場'],
     source:['「こちらの水は水道水ですか、井戸水ですか？ 切替やほかの水源はありますか？」 原水の系統を見て確認。不明ならTDS・残留塩素の測定結果も踏まえ店舗に再確認。','現調票の原水欄に確認できた種類を入力。わからなければ要確認。','井戸水、責任者確認済'],
@@ -69,7 +69,7 @@ const HWGuide = (() => {
     flow:['測定前に断水・放流の許可を得る。指定の測定キットと手順で、解放時流量、各動水圧時の流量、静水圧を確認。','圧力ごとのL/分と静水圧MPaを各欄へ。出せない圧力は空欄＋理由。','例：0.2MPaで24.8L/分、0.4MPaは到達不可'],
     quality:['原水の測定に適した場所でTDSと残留塩素を指定キット・手順で測る。測定器の表示単位も確認。','TDSと残留塩素は別々に、単位・測定位置も記録。','TDS 150µS/cm、残留塩素0.2mg/L（例）'],
     sample:['井戸水の場合は採水を忘れず、店舗に採水場所を確認。清潔な指定容器に採り、現場名・採水日・水源を表示してMFDへ引き渡す。','容器本数、採水位置、受渡し予定。採らなかった場合は理由。','井戸水、採水1本、12/22、担当者へ返却予定'],
-    judge:['事前選定の必要流量と現場の0.2MPa流量を見比べる。必要値が不明・未達なら担当者へ連絡して再確認。','基準値と実測値、候補変更が必要かを控える。数値判定だけで最終確定しない。','基準未記載のため判定待ち、担当者に確認依頼'],
+    judge:['KPは最高水温時の必要流量と0.2 MPaの実測を照合。KRは最低水温時の必要流量と⑶の運転圧力での実測を照合。不足・基準不明はマーフィードへ連絡。','基準値と実測値、候補変更が必要かを控える。数値判定だけで最終確定しない。','基準未記載のため判定待ち、担当者に確認依頼'],
     restore:['測定器を外した箇所を元に戻し、通水後に漏れや緩みがないか目視。店舗に復旧完了を伝える。','復旧時刻・漏れの有無、劣化部材などを記録。','12:10復旧、漏れなし、ホースバンド劣化あり'],
     model:['流量判定で候補を確認してから、候補の仕様図と設置可能な幅・奥行・高さ、屋内外、搬入経路を照合。不足や不明の場合は仮案として記録。','候補型式、寸法、設置場所、カバー・物置の必要性を記録。','候補機種A、屋外予定、機器カバー要確認'],
     tank:['「タンクを置ける範囲はどこまでですか？」 幅・奥行・高さ、吐出口方向と周囲のすき間を測る。','容量、基数、吐出口の向き、最小すき間を記録。','1,000L×1、吐出口右向き、最小すき間20cm'],
@@ -100,7 +100,7 @@ const HWGuide = (() => {
     phPower:['分電盤の安全な外観、表示、電源予定位置を撮る。盤内部は無理に開けない。','写真番号と電源候補。','P15分電盤外観、P16コンセント候補'],
     phMark:['物置の四隅・穴あけ候補・水栓候補の印と基準寸法が読めるよう撮る。','写真番号と印の種類。','P17四隅、P18取付位置'],
     phOther:['測定器表示、特殊条件、別途工事の根拠を撮る。撮影一覧を数える。','実際に撮った合計枚数を入力。撮影できない箇所は理由。','P19測定表示、P20段差、合計20枚'],
-    sheet:['入力した現調票を開き、必須欄・単位・実測値を原記録と照合。空欄の理由を確認。','未記入・誤記・未測定の理由を残す。','測定値照合済、最高水温時必要流量は確認待ち'],
+    sheet:['入力した現調票を開き、必須欄・単位・実測値を原記録と照合。空欄の理由を確認。','未記入・誤記・未測定の理由を残す。','測定値照合済、この店舗の必要流量は確認待ち'],
     drawing:['図面に各機器、配管、電源・排水、基準寸法と写真番号が揃っているか現場と照合。','不足・修正した内容。','P05分岐を図へ追記、配管長照合済'],
     customer:['店舗責任者へ予定の配置・工事への影響と店舗側でお願いする一次工事の候補を説明。「ご不明点や希望は？」仕様・費用・日程は未確定なら約束せずMFDへ。','お客様に伝えた内容・未確定の条件を現調票の連絡欄へ。','工事日時別途、電源一次工事は店舗側確認'],
     contractor:['引込・排水・寸法・経路・電源・制約・別途見積候補をMFD連絡事項としてまとめる。現調者以外の施工担当者が読んで分かるようにする。現場に施工担当者がいる前提ではない。','施工業者／担当者向け連絡事項を記録。','壁貫通の下地未確認、排水先施設承認待ち'],
@@ -121,12 +121,14 @@ const HWGuide = (() => {
     ['prePump','候補ポンプ型式','text'],['preSource','想定原水（実測ではない）','text'],
     ['preTemps','想定最低〜最高水温（℃）','text'],['preTds','想定原水TDS（資料の値・単位）','text'],
     ['preOpPressure','機器の運転圧力（MPa・現場水圧ではない）','text'],['preUsage','最大／平均水量・使用用途','text'],
-    ['preRequiredLow','最低水温時必要流量 L/分（参考）','number'],
+    ['preRequiredLow','最低水温時の必要流量 L/分（KRの基準）','number'],
     ['preModelQty','事前資料の本体台数','integer'],['prePumpQty','事前資料のポンプ台数','integer'],['preNote','事前資料の不明点や変更・確認事項','text']
   ];
   const extraFields = [
     ...preFields,
-    ['chlorine','残留塩素（数値・単位）','text'],['required','最高水温時の必要流量 L/分（事前資料・比較基準）','number'],
+    ['chlorine','残留塩素（数値・単位）','text'],['required','最高水温時の必要流量 L/分（KPの基準）','number'],
+    ['flowBasisConfirmed','この店舗の最新試算シート・メーカー回答の判定基準を確認した','checkbox'],
+    ['flowMeasuredPressure','追加測定：実際にかけた動水圧（MPa）','number'],['flowMeasuredRate','追加測定：その圧力で測った流量（L/分）','number'],
     ['measuringNote','測定不能・採水・照合の補足','text'],
     ['feedM','給水→本体 m','number'],['pureM','本体→タンク m','number'],['pumpM','タンク→ポンプ m','number'],
     ['outM','送水先合計 m','number'],['wasteM','濃縮水排水 m','number'],['routeNote','配管・寸法の補足','text'],['tankClearCM','タンク周囲の最小すき間 cm','number'],['drainSlope','予定排水勾配 %','number'],['drainGap','吐出口〜想定水面 mm','number'],
@@ -136,7 +138,7 @@ const HWGuide = (() => {
   const extraIds=new Set(extraFields.map(([id])=>id));
   // The public app knows measurement types; the actual site-specific limits come only from the private reference.
   const rules=[
-    ['flow','measure','動水圧0.2 MPaの流量','N21','required','min','L/分','judge'],
+    ['flow','measure','流量判定','N21','required','min','L/分','judge'],
     ['diameter','measure','流量測定口径','N28','meterDiameter','min','A','inlet'],
     ['tankClear','size','タンク周囲の最小すき間','tankClearCM','tankClear','min','cm','tank'],
     ['drainSlope','layout','排水勾配','drainSlope','drainSlope','min','%','drain'],
@@ -211,6 +213,7 @@ const HWGuide = (() => {
   }
   function applyPreselection(state,entry){
     const s=clean(state), site=parsePreselection({schema:'COCOMIPreselection1',sites:[entry]})[0];
+    delete s.extra.flowBasisConfirmed;
     for(const id of [...preFields.map(x=>x[0]),'required']){delete s.extra[id];if(site[id])s.extra[id]=site[id];}
     return s;
   }
@@ -234,10 +237,43 @@ const HWGuide = (() => {
   }
   function progress(s, subset=items){return {done:subset.filter(([id])=>resolved(s,id)).length,total:subset.length};}
   const fmt=v=>String(Number(v.toFixed(6)));
+  function modelSeries(value){
+    const model=String(value??'').normalize('NFKC').trim().toUpperCase();
+    return /^(?:HW-)?(?:[0-9]+)?(?:KP|KR)(?:[0-9]+)?$/.test(model)?(model.includes('KP')?'KP':'KR'):null;
+  }
+  function operatingPressure(value){
+    const v=String(value??'').normalize('NFKC').trim().match(/^(\d+(?:\.\d+)?)\s*(?:MPa)?\s*(?:\(機器運転圧力\))?$/i);
+    return v&&Number.isFinite(+v[1])&&+v[1]>0?+v[1]:null;
+  }
+  function flowAssessment(s,survey){
+    const e=s.extra??{},series=modelSeries(e.preModel);
+    const result={id:'flow',stage:'measure',label:'流量判定',actual:null,limit:null,unit:'L/分',dir:'min',state:'unknown',message:''};
+    const hold=reason=>({...result,message:'判定保留：'+reason});
+    if(!series)return hold('試算シートの候補型式（KP／KR）を確認してください。不明ならマーフィードへ連絡。');
+    const kr=series==='KR', temp=kr?'最低水温時':'最高水温時';
+    const pressure=kr?operatingPressure(e.preOpPressure):0.2;
+    if(pressure===null)return hold('KRは試算シート⑶の運転圧力が必要です。不明ならマーフィードへ連絡。');
+    const label=series+'：'+fmt(pressure)+' MPa・'+temp;
+    const limit=number(kr?e.preRequiredLow:e.required);
+    const ref=({0.1:'N20',0.2:'N21',0.3:'N22',0.4:'N23'})[pressure];
+    const inSheet=ref?number(survey?.[ref]):null;
+    const aux=number(e.flowMeasuredPressure)===pressure?number(e.flowMeasuredRate):null;
+    const actual=inSheet??aux;
+    Object.assign(result,{label:series+' 流量判定',pressure,actual,limit:limit>0?limit:null});
+    if(!(limit>0))return hold(label+'の必要流量が未入力または不明。試算シートを確認し、記載なし・計算エラーはマーフィードへ連絡。');
+    if(inSheet!==null&&aux!==null&&inSheet!==aux)return hold(label+'：同じ圧力で異なる実測値が記録されています。採用する測定値を確認してください。');
+    if(actual===null)return hold(label+'の必要流量は '+fmt(limit)+' L/分。同じ動水圧での実測値がありません。別の圧力や静水圧では比較しません。測定できない場合はマーフィードへ連絡。');
+    const compare=label+' ／ 実測 '+fmt(actual)+' L/分 ／ 必要 '+fmt(limit)+' L/分';
+    if(kr&&actual===limit)return hold(compare+'。基準と同値で上回っていません。マーフィードへ確認。');
+    if(actual<limit)return {...result,state:'over',message:'流量不足：'+compare+'（'+fmt(limit-actual)+' L/分不足）。機種を確定せず、マーフィードへ連絡してください。'};
+    if(e.flowBasisConfirmed!=='yes')return hold(compare+'。数値上は足りています。最新の試算シートで基準を照合し、確認欄にチェックしてください。');
+    return {...result,state:'clear',message:'流量条件を満たす：'+compare+'（'+(actual===limit?'基準と同値':fmt(actual-limit)+' L/分上回る')+'）。仮選定の流量条件のみ。'};
+  }
   function assessments(s,survey,ref,group=null){
     return rules.filter(r=>!group||r[1]===group).map(([id,stage,label,key,limitKey,dir,unit,check])=>{
+      if(id==='flow')return flowAssessment(s,survey);
       const actual=number(key[0]==='N'&&/^N\d+$/.test(key)?survey?.[key]:s.extra[key]);
-      let limit=limitKey==='required'?number(s.extra.required):limitKey==='minPhotos'?ref?.minPhotos:ref?.limits?.[limitKey];
+      let limit=limitKey==='minPhotos'?ref?.minPhotos:ref?.limits?.[limitKey];
       if(!(typeof limit==='number'&&Number.isFinite(limit)&&limit>0))limit=null;
       const result={id,stage,label,actual,limit,unit,dir,state:'unknown',message:''};
       if(!['flow','photos'].includes(id)&&s.checks[check]==='na'&&s.notes[check]?.trim()){
@@ -251,7 +287,6 @@ const HWGuide = (() => {
       result.state=pass?'clear':'over';
       const direction=diff===0?'（基準と同じ）':'（基準より '+fmt(diff)+' '+unit+(actual>limit?' 多い／大きい':' 少ない／小さい')+'）';
       result.message=(pass?'数値条件クリア':'数値条件未達・要確認')+'：実測 '+fmt(actual)+' '+unit+' ／ 基準 '+fmt(limit)+' '+unit+condition+' '+direction;
-      if(id==='flow'&&!pass)result.message+='。流量不足：担当者による再選定の確認';
       return result;
     });
   }
@@ -265,7 +300,7 @@ const HWGuide = (() => {
     for(const r of assessments(s,survey,ref))if(r.state==='unknown'||r.state==='over')pending.push(r.label+'：'+r.message);
     return pending;
   }
-  const api={steps,keyPoints,stageCriteria,prompts,documentMax,cleanDocuments,plannedContact,prefillCandidates,measuring,preFields,extraFields,clean,parseReference,parsePreselection,applyPreselection,resolved,number,progress,summary,assessments};
+  const api={steps,keyPoints,stageCriteria,prompts,documentMax,cleanDocuments,plannedContact,prefillCandidates,measuring,preFields,extraFields,clean,parseReference,parsePreselection,applyPreselection,resolved,number,progress,summary,assessments,flowAssessment,modelSeries};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
   return api;
 })();

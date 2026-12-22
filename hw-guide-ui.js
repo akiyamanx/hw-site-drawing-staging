@@ -19,7 +19,7 @@ function installHWGuide({getMeta,save,queueSave,readRef,writeRef,openSurvey,hasD
   const docTitles={selection:'事前機種選定・コスト試算シート',request:'業務依頼書'};
   let docRole='selection',docBusy=false,docSession=0,mailAccount='';
   const mail=GmailTransport.create({storage:{getItem:()=>getMailClient?.()||''}});
-  const docFields=[['preSite','店舗'],['preContact','事前の訪問予定・担当'],['preAddress','住所'],['preModel','候補機種'],['preTank','タンク'],['prePump','ポンプ'],['preUsage','事前の使用量'],['required','必要流量（最高水温時 L/分）'],['preNote','要確認']];
+  const docFields=[['preSite','店舗'],['preContact','事前の訪問予定・担当'],['preAddress','住所'],['preModel','候補機種'],['preTank','タンク'],['prePump','ポンプ'],['preUsage','事前の使用量'],['preOpPressure','⑶ 運転圧力（MPa）'],['preRequiredLow','最低水温時 必要流量（KR・L/分）'],['required','最高水温時 必要流量（KP・L/分）'],['preNote','要確認']];
   const currentName=()=>getMeta().name||survey().E11||extra().preSite||'現場名未設定';
   function docDisplay(){
     $('guideDocsTitle').textContent=docTitles[docRole];$('guideDocsSite').textContent='保存先：'+currentName();
@@ -96,10 +96,10 @@ function installHWGuide({getMeta,save,queueSave,readRef,writeRef,openSurvey,hasD
           if(old&&HWSourceRead.addressKey(old)!==HWSourceRead.addressKey(candidate.preAddress)){
             docStatus.textContent='住所が現在の現場と一致しません。原本と現場を確認して、別店舗は別の下書きに登録してください。';return;
           }
-          const merged={...extra(),...candidate};
+          const merged={...extra(),...candidate};delete merged.flowBasisConfirmed;
           if(extra().preSite&&old)merged.preSite=extra().preSite;
           // A calculation error is never carried over from another version.
-          if(!candidate.required)delete merged.required;if(!candidate.preRequiredLow)delete merged.preRequiredLow;
+          for(const k of ['preModel','preOpPressure','preRequiredLow','required','preNote'])if(!candidate[k])delete merged[k];
           const fields=HWGuide.prefillCandidates(merged,survey(),HWSurvey.choices);
           if(!confirm('現在の現場：'+currentName()+'\n事前資料：'+candidate.preSite+'\n候補欄を更新し、現調票の空欄だけに反映します。実測値、既存の確認状況、担当者の実績は変更しません。'))return;
           docWorking(true);try{
@@ -200,18 +200,31 @@ function installHWGuide({getMeta,save,queueSave,readRef,writeRef,openSurvey,hasD
     i.id='guide_'+id;i.autocomplete='off';i.spellcheck=false;i.maxLength=kind==='survey'?(id==='C46'?150:100):500;
     if(type==='number'||type==='integer'||!type)i.inputMode=type==='integer'?'numeric':'decimal';
     if(type==='date')i.type='date';
-    if(kind==='extra')i.value=extra()[id]??'';
-    i.addEventListener(i.tagName==='SELECT'?'change':'input',()=>{
+    if(type==='checkbox'){i.type='checkbox';i.checked=extra()[id]==='yes';l.classList.add('guide-basis-check');l.prepend(i);}
+    else if(kind==='extra')i.value=extra()[id]??'';
+    i.addEventListener(i.tagName==='SELECT'||type==='checkbox'?'change':'input',()=>{
       if(kind==='survey'){
         const vals=getMeta().hwSurvey06||{}, old=vals[id];if(i.value.trim())vals[id]=i.value;else delete vals[id];
         if(id==='E11'&&(!getMeta().name||getMeta().name===old)){setProjectName(i.value.trim());$('guideProject').textContent=i.value.trim()||'現場名未設定';}
         if(Object.keys(vals).length)getMeta().hwSurvey06=vals;else delete getMeta().hwSurvey06;
-      }else if(i.value.trim())extra()[id]=i.value;else delete extra()[id];
+      }else{
+        const e=extra();
+        if(id==='preModel'&&e.preModel&&e.preModel.trim().toUpperCase()!==i.value.trim().toUpperCase()){
+          for(const k of ['preOpPressure','preRequiredLow','required']){
+            delete e[k];const field=body.querySelector('#guide_'+k);if(field)field.value='';
+          }
+        }
+        if(['preSite','preAddress','preDate','preModel','preOpPressure','preRequiredLow','required'].includes(id)&&String(e[id]||'').trim()!==i.value.trim()){
+          delete e.flowBasisConfirmed;const confirm=body.querySelector('#guide_flowBasisConfirmed');if(confirm)confirm.checked=false;
+        }
+        if(type==='checkbox'){if(i.checked)e[id]='yes';else delete e[id];}
+        else if(i.value.trim())e[id]=i.value;else delete e[id];
+      }
       persist();renderSummary();
       if(kind==='extra'&&(id.startsWith('pre')||id==='required')){
-        const summary=body.querySelector('#guidePreOverview');if(summary)summary.replaceChildren(node('p',extra().preSite||'店舗名未設定'),node('p','本体：'+(extra().preModel||'未記入')+'／ タンク：'+(extra().preTank||'未記入')),node('p','ポンプ：'+(extra().prePump||'未記入')+'／ 原水：'+(extra().preSource||'未記入')),node('p','必要流量：'+(extra().required?extra().required+' L/分':'不明・判定待ち')));
+        const summary=body.querySelector('#guidePreOverview');if(summary)summary.replaceChildren(node('p',extra().preSite||'店舗名未設定'),node('p','本体：'+(extra().preModel||'未記入')+'／ タンク：'+(extra().preTank||'未記入')),node('p','ポンプ：'+(extra().prePump||'未記入')+'／ 原水：'+(extra().preSource||'未記入')),node('p','必要流量：最低水温 '+(extra().preRequiredLow||'不明')+' ／ 最高水温 '+(extra().required||'不明')+' L/分'));
       }
-    });l.append(i);return l;
+    });if(type!=='checkbox')l.append(i);return l;
   }
   const extraField=(id)=>inputField(...HWGuide.extraFields.find(x=>x[0]===id));
   function render(){
@@ -249,7 +262,7 @@ function installHWGuide({getMeta,save,queueSave,readRef,writeRef,openSurvey,hasD
       customer:['C46']
     }).map(([k,ids])=>[k,ids.map(id=>allFields[id])]));
 
-    const extras={selection:[...HWGuide.preFields.map(x=>x[0]),'required'],quality:['chlorine'],judge:['required','measuringNote'],
+    const extras={selection:[...HWGuide.preFields.map(x=>x[0]),'required'],quality:['chlorine'],judge:['preModel','preOpPressure','preRequiredLow','required','flowBasisConfirmed','flowMeasuredPressure','flowMeasuredRate','measuringNote'],
       tank:['tankClearCM'],drain:['drainSlope','drainGap'],feed:['feedM'],pure:['pureM','pumpM'],out:['outM'],waste:['wasteM'],routeExtra:['routeNote'],phOther:['photoCount'],contractor:['contractorNote'],handoff:['submissionNote']};
     const ruleSets={inlet:'diameter',judge:'flow',tank:'tankClear',drain:'drainSlope,drainGap',feed:'feed',pure:'pure,pump',out:'out',waste:'waste',phOther:'photos'};
     if(key==='prep'){
@@ -265,7 +278,9 @@ function installHWGuide({getMeta,save,queueSave,readRef,writeRef,openSurvey,hasD
       card.append(task);
       if(ref?.details[id]){
         const d=node('details',undefined,'guide-manual');d.open=true;
-        d.append(node('summary','マニュアルの基準・注意点'),node('p',ref.details[id],'guide-detail'));card.append(d);
+        const oldFlow=['selection','flow','judge','model'].includes(id);
+        if(oldFlow)d.open=false;
+        d.append(node('summary',oldFlow?'元マニュアルの記載（流量判定は最新ルールを優先）':'マニュアルの基準・注意点'),node('p',ref.details[id],'guide-detail'));card.append(d);
       }else if(['selection','inlet','flow','sample','judge','tank','drain','feed','pure','out','waste','power','phOther','handoff'].includes(id)){
         card.append(node('p','⚠ 現場基準ファイルは未読込です。数値・機器条件・手順は原本を確認。','guide-hint'));
       }
@@ -293,7 +308,7 @@ function installHWGuide({getMeta,save,queueSave,readRef,writeRef,openSurvey,hasD
         imp.append(file,choose,pick,apply,msg);fields.append(imp);
         if(extra().preSite){
           const overview=node('div',undefined,'guide-result');overview.id='guidePreOverview';
-          overview.append(node('p',extra().preSite),node('p','本体：'+(extra().preModel||'未記入')+'／ タンク：'+(extra().preTank||'未記入')),node('p','ポンプ：'+(extra().prePump||'未記入')+'／ 原水：'+(extra().preSource||'未記入')),node('p','必要流量：'+(extra().required?extra().required+' L/分':'不明・判定待ち')));
+          overview.append(node('p',extra().preSite),node('p','本体：'+(extra().preModel||'未記入')+'／ タンク：'+(extra().preTank||'未記入')),node('p','ポンプ：'+(extra().prePump||'未記入')+'／ 原水：'+(extra().preSource||'未記入')),node('p','必要流量：最低水温 '+(extra().preRequiredLow||'不明')+' ／ 最高水温 '+(extra().required||'不明')+' L/分'));
           fields.append(overview);
         }
 
@@ -315,8 +330,10 @@ function installHWGuide({getMeta,save,queueSave,readRef,writeRef,openSurvey,hasD
         details.append(edit);fields.append(details);
       }else for(const e of extras[id]||[])fields.append(extraField(e));
       if(id==='judge'){
-        fields.append(node('p','事前資料：'+(extra().preSite||'未設定')+' ／ 本体候補：'+(extra().preModel||'未入力'),'guide-result'));
-        fields.append(node('p','最高水温時必要流量に数値がない場合は空欄のまま。仮入力や他店舗の値は使わない。','guide-hint'));
+        const sheet=node('button','📄 この店舗の試算シートを開く','guide-secondary');
+        sheet.type='button';sheet.addEventListener('click',()=>docOpen('selection'));fields.append(sheet);
+        fields.append(node('p','事前資料の店舗：'+(extra().preSite||'未設定・現場と原本を照合'),'guide-result'));
+        fields.append(node('p','試算シートの⑶を確認。0.45 MPaなど現調票に専用欄がないときは「追加測定」に圧力と流量をセットで記録。原本が空欄・計算エラーなら、他店舗や仮の値を使わずマーフィードへ連絡。','guide-hint'));
       }
       if(id==='quality')fields.append(node('p','水質の値は記録のみ。別途確認した基準がなければ合否は出しません。','guide-hint'));
       if(id==='phOther')fields.append(node('p',photoMessage(),'guide-result'));
