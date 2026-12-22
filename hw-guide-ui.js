@@ -214,7 +214,7 @@ function installHWGuide({getMeta,save,queueSave,readRef,writeRef,openSurvey,hasD
             delete e[k];const field=body.querySelector('#guide_'+k);if(field)field.value='';
           }
         }
-        if(['preSite','preAddress','preDate','preModel','preOpPressure','preRequiredLow','required'].includes(id)&&String(e[id]||'').trim()!==i.value.trim()){
+        if(['preSite','preAddress','preDate','preModel','preOpPressure','preRequiredLow','required','siteFlowPressure','siteFlowRequired','siteFlowSource'].includes(id)&&String(e[id]||'').trim()!==i.value.trim()){
           delete e.flowBasisConfirmed;const confirm=body.querySelector('#guide_flowBasisConfirmed');if(confirm)confirm.checked=false;
         }
         if(type==='checkbox'){if(i.checked)e[id]='yes';else delete e[id];}
@@ -328,6 +328,14 @@ function installHWGuide({getMeta,save,queueSave,readRef,writeRef,openSurvey,hasD
         const edit=node('div',undefined,'guide-fields');
         for(const e of extras[id])edit.append(extraField(e));
         details.append(edit);fields.append(details);
+      }else if(id==='judge'){
+        for(const e of extras[id].filter(x=>x!=='flowBasisConfirmed'))fields.append(extraField(e));
+        const override=node('details',undefined,'guide-presel-fields');override.open=['siteFlowPressure','siteFlowRequired','siteFlowSource'].some(k=>extra()[k]);
+        override.append(node('summary','メーカーからこの店舗だけ別の基準を指定されたとき'));
+        const entries=node('div',undefined,'guide-fields');
+        entries.append(node('p','3欄そろうと店舗別指定を優先。試算シートの最低・最高水温時の値は変えません。','guide-hint'));
+        for(const e of ['siteFlowPressure','siteFlowRequired','siteFlowSource'])entries.append(extraField(e));
+        override.append(entries);fields.append(override,extraField('flowBasisConfirmed'));
       }else for(const e of extras[id]||[])fields.append(extraField(e));
       if(id==='judge'){
         const sheet=node('button','📄 この店舗の試算シートを開く','guide-secondary');

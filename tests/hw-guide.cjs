@@ -99,3 +99,19 @@ test('Ishida revised KP and KR comparison uses matching pressure and temperature
  assert.equal(calc({...kr,preOpPressure:'0.45',flowMeasuredPressure:'0.4',flowMeasuredRate:'21'},{}).state,'unknown');
  assert.equal(calc({...kr,preModel:''},{N23:'99',N21:'99',E13:'本体（HW-14KR2）'}).state,'unknown');
 });
+
+test('a confirmed store-specific pair overrides the unchanged old PDF, never a partial or different-site override',()=>{
+ const extra={preSite:'架空A',preAddress:'架空住所1',preModel:'HW-14KR2',preOpPressure:'0.4',preRequiredLow:'9.9',required:'24.2',flowBasisConfirmed:'yes',siteFlowPressure:'0.4',siteFlowRequired:'24.2',siteFlowSource:'2026-12-22 メーカー確認'};
+ const calc=(e,v)=>G.flowAssessment(G.clean({extra:e}),v);
+ assert.equal(calc(extra,{N23:'20'}).state,'over');
+ assert.match(calc(extra,{N23:'20'}).message,/店舗別指定.*24.2/);
+ assert.equal(calc(extra,{N23:'24.2'}).state,'unknown');
+ assert.equal(calc(extra,{N23:'25'}).state,'clear');
+ assert.equal(calc({...extra,siteFlowSource:''},{N23:'25'}).state,'unknown');
+ assert.equal(calc({...extra,siteFlowRequired:''},{N23:'25'}).state,'unknown');
+ assert.equal(calc({...extra,flowBasisConfirmed:''},{N23:'25'}).state,'unknown');
+ const s=G.clean({extra}),d={preSite:'架空別店',preAddress:'架空住所2',preModel:extra.preModel,preOpPressure:'0.4',preRequiredLow:'12'};
+ assert.equal(G.applyPreselection(s,d).extra.siteFlowRequired,undefined);
+ assert.equal(G.applyPreselection(s,{...d,preSite:extra.preSite,preAddress:extra.preAddress}).extra.siteFlowRequired,'24.2');
+ assert.equal(s.extra.preRequiredLow,'9.9');
+});

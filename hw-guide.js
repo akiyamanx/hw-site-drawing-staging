@@ -127,6 +127,8 @@ const HWGuide = (() => {
   const extraFields = [
     ...preFields,
     ['chlorine','残留塩素（数値・単位）','text'],['required','最高水温時の必要流量 L/分（KPの基準）','number'],
+    ['siteFlowPressure','指定された動水圧（MPa）','number'],['siteFlowRequired','指定された必要流量（L/分）','number'],
+    ['siteFlowSource','確認日・指示元（例：12/22 マーフィード電話）','text'],
     ['flowBasisConfirmed','この店舗の最新試算シート・メーカー回答の判定基準を確認した','checkbox'],
     ['flowMeasuredPressure','追加測定：実際にかけた動水圧（MPa）','number'],['flowMeasuredRate','追加測定：その圧力で測った流量（L/分）','number'],
     ['measuringNote','測定不能・採水・照合の補足','text'],
@@ -214,6 +216,9 @@ const HWGuide = (() => {
   function applyPreselection(state,entry){
     const s=clean(state), site=parsePreselection({schema:'COCOMIPreselection1',sites:[entry]})[0];
     delete s.extra.flowBasisConfirmed;
+    const key=v=>String(v??'').normalize('NFKC').replace(/\s/g,'');
+    const sameSite=key(site.preSite)===key(s.extra.preSite)&&key(site.preAddress)===key(s.extra.preAddress);
+    if(!sameSite)for(const id of ['siteFlowPressure','siteFlowRequired','siteFlowSource'])delete s.extra[id];
     for(const id of [...preFields.map(x=>x[0]),'required']){delete s.extra[id];if(site[id])s.extra[id]=site[id];}
     return s;
   }
@@ -251,10 +256,12 @@ const HWGuide = (() => {
     const hold=reason=>({...result,message:'判定保留：'+reason});
     if(!series)return hold('試算シートの候補型式（KP／KR）を確認してください。不明ならマーフィードへ連絡。');
     const kr=series==='KR', temp=kr?'最低水温時':'最高水温時';
-    const pressure=kr?operatingPressure(e.preOpPressure):0.2;
+    const override=['siteFlowPressure','siteFlowRequired','siteFlowSource'].some(k=>String(e[k]??'').trim());
+    const pressure=override?operatingPressure(e.siteFlowPressure):kr?operatingPressure(e.preOpPressure):0.2;
+    const limit=number(override?e.siteFlowRequired:kr?e.preRequiredLow:e.required);
+    if(override&&(pressure===null||!(limit>0)||!String(e.siteFlowSource??'').trim()))return hold('店舗別指定の動水圧・必要流量・確認日と指示元をすべて記録。旧試算シートの値には戻しません。不明ならマーフィードへ連絡。');
     if(pressure===null)return hold('KRは試算シート⑶の運転圧力が必要です。不明ならマーフィードへ連絡。');
-    const label=series+'：'+fmt(pressure)+' MPa・'+temp;
-    const limit=number(kr?e.preRequiredLow:e.required);
+    const label=override?'店舗別指定：'+fmt(pressure)+' MPa（'+e.siteFlowSource.trim()+'）':series+'：'+fmt(pressure)+' MPa・'+temp;
     const ref=({0.1:'N20',0.2:'N21',0.3:'N22',0.4:'N23'})[pressure];
     const inSheet=ref?number(survey?.[ref]):null;
     const aux=number(e.flowMeasuredPressure)===pressure?number(e.flowMeasuredRate):null;
@@ -264,9 +271,9 @@ const HWGuide = (() => {
     if(inSheet!==null&&aux!==null&&inSheet!==aux)return hold(label+'：同じ圧力で異なる実測値が記録されています。採用する測定値を確認してください。');
     if(actual===null)return hold(label+'の必要流量は '+fmt(limit)+' L/分。同じ動水圧での実測値がありません。別の圧力や静水圧では比較しません。測定できない場合はマーフィードへ連絡。');
     const compare=label+' ／ 実測 '+fmt(actual)+' L/分 ／ 必要 '+fmt(limit)+' L/分';
-    if(kr&&actual===limit)return hold(compare+'。基準と同値で上回っていません。マーフィードへ確認。');
+    if((kr||override)&&actual===limit)return hold(compare+'。基準と同値で上回っていません。マーフィードへ確認。');
     if(actual<limit)return {...result,state:'over',message:'流量不足：'+compare+'（'+fmt(limit-actual)+' L/分不足）。機種を確定せず、マーフィードへ連絡してください。'};
-    if(e.flowBasisConfirmed!=='yes')return hold(compare+'。数値上は足りています。最新の試算シートで基準を照合し、確認欄にチェックしてください。');
+    if(e.flowBasisConfirmed!=='yes')return hold(compare+'。数値上は足りています。最新の試算シートまたは店舗別のメーカー指示で基準を照合し、確認欄にチェックしてください。');
     return {...result,state:'clear',message:'流量条件を満たす：'+compare+'（'+(actual===limit?'基準と同値':fmt(actual-limit)+' L/分上回る')+'）。仮選定の流量条件のみ。'};
   }
   function assessments(s,survey,ref,group=null){
