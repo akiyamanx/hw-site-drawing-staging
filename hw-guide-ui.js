@@ -10,7 +10,7 @@ function installHWGuide({getMeta,save,queueSave,readRef,writeRef,openSurvey,hasD
   const survey=()=>getMeta().hwSurvey06||{};
   const extra=()=>state.extra;
   const ensure=()=>getMeta().hwGuide=state;
-  function persist(){ensure();persistError=false;queueSave();saved.textContent='端末への自動保存を予約しました';}
+  function persist(){ensure();persistError=false;queueSave();}
   async function flush(){
     ensure(); if(await save()){saved.textContent='端末に保存しました';persistError=false;return true;}
     saved.textContent='保存に失敗しました。入力を控えて再試行してください。';persistError=true;return false;

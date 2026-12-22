@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>COCOMI現調図 v1.88</title>
+<title>COCOMI現調図 v1.89</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0a9396">
 <meta name="mobile-web-app-capable" content="yes">
@@ -517,11 +517,11 @@ const AppProfile = (() => {
     if (!staging || typeof document === "undefined") return;
     const title = document.title || "";
     if (title && title.indexOf("（お試し）") === -1) {
-      document.title = title.replace("COCOMI現調図", "COCOMI現調図（お試し）").replace(/\bv1\.88\b/, "v1.88-stg");
+      document.title = title.replace("COCOMI現調図", "COCOMI現調図（お試し）").replace(/\bv1\.89\b/, "v1.89-stg");
     }
     const h1 = document.querySelector(".brandBlock h1");
     if (h1 && h1.textContent.indexOf("（お試し）") === -1) {
-      h1.textContent = h1.textContent.replace("COCOMI現調図", "COCOMI現調図（お試し）").replace(/\bv1\.88\b/, "v1.88-stg");
+      h1.textContent = h1.textContent.replace("COCOMI現調図", "COCOMI現調図（お試し）").replace(/\bv1\.89\b/, "v1.89-stg");
     }
     const app = document.querySelector("#homeGate .mg-app");
     if (app && app.textContent.indexOf("（お試し）") === -1) {
@@ -589,7 +589,8 @@ const AppProfile = (() => {
 
 <div class="card topBar">
   <div class="brandBlock">
-    <h1>COCOMI現調図 v1.88</h1>
+    <h1>COCOMI現調図 v1.89</h1>
+    <p id="projectAutoStatus" class="small" style="margin:0" role="status">編集するとこの端末に自動保存します</p>
     <div class="note">Sペン/1本指＝作図・編集 ／ 2本指＝拡大縮小・図面移動 ／ 倍率表示をタップ＝倍率選択</div>
     <button type="button" class="home-back-btn" id="homeBackBtn">← ホーム</button>
   </div>
@@ -1196,7 +1197,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
  </div>
  <p>別端末から受け取る場合は「端末間の同期」→「Driveの原本PDFを取得」を使ってください。図面とは別に保存します。</p>
 </dialog>
-<link rel="stylesheet" href="hw-guide.css?v=1.88">
+<link rel="stylesheet" href="hw-guide.css?v=1.89">
 <dialog id="surveyDialog" aria-labelledby="surveyTitle">
  <div class="survey-head survey-sticky"><h2 id="surveyTitle">⑥ HW現地調査票（試験）</h2><div class="survey-actions"><button id="surveyToGuide" type="button">↔ ガイドに戻る</button><button id="surveyClose" type="button">保存して図面へ</button></div></div>
  <p>調査票の記入内容はこの図面の下書きと一緒に保存されます。未測定は空欄、測定値のゼロは「0」で入力します。</p>
@@ -1211,7 +1212,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
  <section id="surveyExample" tabindex="-1" hidden></section>
  <p id="surveyJumpNotice" role="status" hidden></p>
  <div id="surveyFields"></div>
- <div class="survey-foot"><p id="surveyStatus" role="status">この試験では Rev.20260418 の原本を使います。Excelはアップロードしません。</p>
+ <div class="survey-foot"><p id="surveyAutoStatus" class="small" role="status"></p><p id="surveyStatus" role="status">この試験では Rev.20260418 の原本を使います。Excelはアップロードしません。</p>
  <button id="surveyExport" type="button" disabled>提出用：図面＋現調票をExcelに書き出す</button></div>
 </dialog>
 <dialog id="sheetPreview" aria-labelledby="sheetPreviewTitle">
@@ -1471,18 +1472,18 @@ const HWExcel=(()=>{
  return{open,read,patch,crc32,replaceScales,imageAnchor,exportDrawing};
 })();
 </script>
-<script src="hw-survey.js?v=1.88"></script>
-<script src="hw-guide.js?v=1.88"></script>
-<script src="hw-mail-transport.js?v=1.88"></script>
-<script src="hw-mail-source.js?v=1.88"></script>
-<script src="hw-request-parser.js?v=1.88"></script>
-<script src="hw-request-reader.js?v=1.88"></script>
-<script src="hw-source-read.js?v=1.88"></script>
-<script src="hw-sheet-preview.js?v=1.88"></script>
-<script src="hw-hearing.js?v=1.88"></script>
-<script src="hw-hearing-ui.js?v=1.88"></script>
-<script src="hw-guide-ui.js?v=1.88"></script>
-<script src="hw-drive-sync.js?v=1.88"></script>
+<script src="hw-survey.js?v=1.89"></script>
+<script src="hw-guide.js?v=1.89"></script>
+<script src="hw-mail-transport.js?v=1.89"></script>
+<script src="hw-mail-source.js?v=1.89"></script>
+<script src="hw-request-parser.js?v=1.89"></script>
+<script src="hw-request-reader.js?v=1.89"></script>
+<script src="hw-source-read.js?v=1.89"></script>
+<script src="hw-sheet-preview.js?v=1.89"></script>
+<script src="hw-hearing.js?v=1.89"></script>
+<script src="hw-hearing-ui.js?v=1.89"></script>
+<script src="hw-guide-ui.js?v=1.89"></script>
+<script src="hw-drive-sync.js?v=1.89"></script>
 <script>
 (()=>{
 const NS='http://www.w3.org/2000/svg';
@@ -2575,11 +2576,12 @@ function openProjectDb(){ // AppProfile.dbName: 本番 HWGenchoDrawDB / お試�
  }).catch(err=>{dbPromise=null;throw err});
  return dbPromise;
 }
-async function dbPut(record){
+async function dbPut(record,...also){
  const db=await openProjectDb();
  return new Promise((resolve,reject)=>{
   const tx=db.transaction('records','readwrite');
-  tx.objectStore('records').put(record);
+  const store=tx.objectStore('records');
+  for(const entry of [record,...also])store.put(entry);
   tx.oncomplete=()=>resolve();
   tx.onerror=()=>reject(tx.error||new Error('save failed'));
   tx.onabort=()=>reject(tx.error||new Error('save aborted'));
@@ -2623,25 +2625,41 @@ function displaySaveTime(iso){
  try{return new Date(iso).toLocaleString('ja-JP',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'})}catch(e){return''}
 }
 let onLocalDrawingEditSaved=()=>{};
-async function saveAutosave(fromEdit=false){
- if(projectSwitching)return false;
+let persistenceReady=false, autoRevision=0, durableRevision=0;
+function paintAutosave(text){
+ for(const id of ['projectAutoStatus','surveyAutoStatus','guideSaveStatus']){
+  const el=document.getElementById(id);if(el&&el.textContent!==text)el.textContent=text;
+ }
+}
+async function saveAutosave(fromEdit=false,updateCurrent=false){
+ if(projectSwitching||!persistenceReady)return false;
+ const revision=autoRevision;
+ const changed=fromEdit||revision!==durableRevision;
+ if(!changed&&!updateCurrent)return true;
+ clearTimeout(autosaveTimer);autosaveTimer=null;
  const generation=projectGeneration;
  try{
   const pkg=projectPackage('working');
-  await dbPut({key:'autosave:current',kind:'autosave',updatedAt:pkg.savedAt,data:pkg});
+  const current={key:'autosave:current',kind:'autosave',updatedAt:pkg.savedAt,data:pkg};
+  // Keep a separate recovery record per site. Never replace a hand-saved or confirmed copy.
+  await dbPut(current,...(changed?[{...current,key:`autorecovery:${pkg.meta.id}`,kind:'autorecovery'}]:[]));
   if(generation===projectGeneration){
    clearSaveFailure();
+   durableRevision=Math.max(durableRevision,revision);
+   if(changed&&revision===autoRevision)paintAutosave('✓ この端末に自動保存済み '+displaySaveTime(pkg.savedAt));
    if(fromEdit===true)onLocalDrawingEditSaved(pkg,generation);
   }
   return true;
  }catch(err){
-  if(generation===projectGeneration)showSaveFailure();
+  if(generation===projectGeneration&&revision===autoRevision){showSaveFailure();paintAutosave('⚠ 自動保存できません。閉じる前に入力を控えてください。');}
   return false;
  }
 }
 function scheduleAutosave(delay=260){
- clearTimeout(autosaveTimer);
- autosaveTimer=setTimeout(()=>saveAutosave(true),delay);
+ autoRevision++;
+ paintAutosave('端末に保存中…');
+ // Do not postpone persistence indefinitely while the operator keeps typing.
+ if(autosaveTimer===null)autosaveTimer=setTimeout(()=>{autosaveTimer=null;saveAutosave(true);},Math.min(delay,260));
 }
 async function saveExplicit(kind,retryKey=null,quiet=false){
  if(projectSwitching)return false;
@@ -2722,9 +2740,11 @@ function validateProjectPackage(pkg){
  d.projectMeta=meta;return d;
 }
 async function switchProject(drawing,message){
+ if(projectSwitching||!persistenceReady)return false;
+ if(autoRevision!==durableRevision&&!await saveAutosave())return false;
  if(projectSwitching)return false;
  projectSwitching=true;sketchLoadGeneration++;endTouchGesturesForPreviewSwitch();
- clearTimeout(autosaveTimer);
+ clearTimeout(autosaveTimer);autosaveTimer=null;
  const outgoing=projectPackage('draft'),key=`draft:${projectMeta.id}:switch_${Date.now()}_${Math.random().toString(36).slice(2,8)}`;
  const generation=projectGeneration;
  const prior=state(),priorView={zoom,viewX,viewY,selected,selectedType},priorHistory=history,priorIndex=historyIndex;
@@ -2748,11 +2768,17 @@ async function switchProject(drawing,message){
   projectSwitching=false;
   if(appShell){appShell.inert=wasInert;appShell.removeAttribute('aria-busy')}
  }
- await saveAutosave();status.textContent=message;return true;
+ autoRevision=durableRevision=0;
+ paintAutosave('編集するとこの端末に自動保存します');
+ await saveAutosave(false,true);status.textContent=message;return true;
 }
-async function loadRecordData(record){
+async function loadRecordData(record,asCopy=false){
  try{
   const drawing=validateProjectPackage(record?.data);
+  if(asCopy){
+   drawing.projectMeta.id=`proj_${Date.now()}_${Math.random().toString(36).slice(2,8)}`;
+   drawing.projectMeta.lastExplicitSave=null;
+  }
   return await switchProject(drawing,`📂 「${drawing.projectMeta.name||'無題'}」を開きました。`);
  }catch(err){status.textContent='この保存データを読み込めませんでした。現在の図面は変更していません。';return false}
 }
@@ -2761,19 +2787,23 @@ async function refreshSaveList(root){
  root.replaceChildren();
  try{
   const all=(await dbGetAll())
-   .filter(r=>r.kind==='draft'||r.kind==='final')
+   .filter(r=>r.kind==='draft'||r.kind==='final'||r.kind==='autorecovery')
    .sort((a,b)=>String(b.updatedAt).localeCompare(String(a.updatedAt)));
   if(!all.length){
-   const d=document.createElement('div');d.className='small';d.textContent='下書き・確定版はまだありません。';root.appendChild(d);return;
+   const d=document.createElement('div');d.className='small';d.textContent='自動保存・下書き・確定版はまだありません。';root.appendChild(d);return;
   }
   all.forEach(r=>{
    const pkg=r.data||{},meta=pkg.meta||{},card=document.createElement('div');
    card.className=`savedProjectCard ${r.kind==='final'?'final':'draft'}`;
-   const title=document.createElement('div');title.className='savedProjectTitle';title.textContent=`${r.kind==='final'?'✅ 確定版':r.switchSnapshot?'💾 切替前の下書き':'💾 下書き'}　${meta.name||'無題の現場'}`;
+   const title=document.createElement('div');title.className='savedProjectTitle';title.textContent=`${r.kind==='final'?'✅ 確定版':r.kind==='autorecovery'?'🕒 自動保存':r.switchSnapshot?'💾 切替前の下書き':'💾 下書き'}　${meta.name||'無題の現場'}`;
    const info=document.createElement('div');info.className='savedProjectMeta';
    info.textContent=`現場種類：${currentSiteTypeLabel(meta)} ／ 保存：${displaySaveTime(r.updatedAt)}`;
    const acts=document.createElement('div');acts.className='savedProjectActions';
-   const open=document.createElement('button');open.type='button';open.textContent='開く';open.addEventListener('click',async()=>{if(await loadRecordData(r)){closeSaveDialog();enterEditor()}});
+   const open=document.createElement('button');open.type='button';open.textContent='開く';open.addEventListener('click',async()=>{
+    const newer=all.find(a=>a.kind==='autorecovery'&&a.data?.meta?.id===meta.id&&a.updatedAt>r.updatedAt);
+    if(newer&&!confirm('より新しい「自動保存」があります。古い控えを開くと、元の自動保存を残したまま別の下書きとして編集します。'))return;
+    if(await loadRecordData(r,!!newer)){closeSaveDialog();enterEditor()}
+   });
    const exp=document.createElement('button');exp.type='button';exp.textContent='JSON書出し';exp.addEventListener('click',()=>downloadProjectJson(pkg));
    const del=document.createElement('button');del.type='button';del.textContent='削除';del.className='danger';del.addEventListener('click',async()=>{if(confirm('この保存データを削除しますか？')){await dbDelete(r.key);refreshSaveList(root)}});
    acts.append(open,exp,del);card.append(title,info,acts);root.appendChild(card);
@@ -5409,15 +5439,18 @@ if('serviceWorker' in navigator){
     });
   });
 })();
+document.getElementById('homeGate').inert=true;
 beginOpeningThenHome();
 (async()=>{
  const restored=await initPersistence();
+ persistenceReady=true;
  if(!restored){
   fitView();render();initHistory();
  }else{
   hasRestoredAutosave=true;
  }
  updateHomeContinue();
+ document.getElementById('homeGate').inert=false;
 })()
 })();
 </script>
