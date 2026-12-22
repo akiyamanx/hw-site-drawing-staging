@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>COCOMI現調図 v1.87</title>
+<title>COCOMI現調図 v1.88</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0a9396">
 <meta name="mobile-web-app-capable" content="yes">
@@ -517,11 +517,11 @@ const AppProfile = (() => {
     if (!staging || typeof document === "undefined") return;
     const title = document.title || "";
     if (title && title.indexOf("（お試し）") === -1) {
-      document.title = title.replace("COCOMI現調図", "COCOMI現調図（お試し）").replace(/\bv1\.87\b/, "v1.87-stg");
+      document.title = title.replace("COCOMI現調図", "COCOMI現調図（お試し）").replace(/\bv1\.88\b/, "v1.88-stg");
     }
     const h1 = document.querySelector(".brandBlock h1");
     if (h1 && h1.textContent.indexOf("（お試し）") === -1) {
-      h1.textContent = h1.textContent.replace("COCOMI現調図", "COCOMI現調図（お試し）").replace(/\bv1\.87\b/, "v1.87-stg");
+      h1.textContent = h1.textContent.replace("COCOMI現調図", "COCOMI現調図（お試し）").replace(/\bv1\.88\b/, "v1.88-stg");
     }
     const app = document.querySelector("#homeGate .mg-app");
     if (app && app.textContent.indexOf("（お試し）") === -1) {
@@ -589,7 +589,7 @@ const AppProfile = (() => {
 
 <div class="card topBar">
   <div class="brandBlock">
-    <h1>COCOMI現調図 v1.87</h1>
+    <h1>COCOMI現調図 v1.88</h1>
     <div class="note">Sペン/1本指＝作図・編集 ／ 2本指＝拡大縮小・図面移動 ／ 倍率表示をタップ＝倍率選択</div>
     <button type="button" class="home-back-btn" id="homeBackBtn">← ホーム</button>
   </div>
@@ -1196,7 +1196,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
  </div>
  <p>別端末から受け取る場合は「端末間の同期」→「Driveの原本PDFを取得」を使ってください。図面とは別に保存します。</p>
 </dialog>
-<link rel="stylesheet" href="hw-guide.css?v=1.87">
+<link rel="stylesheet" href="hw-guide.css?v=1.88">
 <dialog id="surveyDialog" aria-labelledby="surveyTitle">
  <div class="survey-head survey-sticky"><h2 id="surveyTitle">⑥ HW現地調査票（試験）</h2><div class="survey-actions"><button id="surveyToGuide" type="button">↔ ガイドに戻る</button><button id="surveyClose" type="button">保存して図面へ</button></div></div>
  <p>調査票の記入内容はこの図面の下書きと一緒に保存されます。未測定は空欄、測定値のゼロは「0」で入力します。</p>
@@ -1471,18 +1471,18 @@ const HWExcel=(()=>{
  return{open,read,patch,crc32,replaceScales,imageAnchor,exportDrawing};
 })();
 </script>
-<script src="hw-survey.js?v=1.87"></script>
-<script src="hw-guide.js?v=1.87"></script>
-<script src="hw-mail-transport.js?v=1.87"></script>
-<script src="hw-mail-source.js?v=1.87"></script>
-<script src="hw-request-parser.js?v=1.87"></script>
-<script src="hw-request-reader.js?v=1.87"></script>
-<script src="hw-source-read.js?v=1.87"></script>
-<script src="hw-sheet-preview.js?v=1.87"></script>
-<script src="hw-hearing.js?v=1.87"></script>
-<script src="hw-hearing-ui.js?v=1.87"></script>
-<script src="hw-guide-ui.js?v=1.87"></script>
-<script src="hw-drive-sync.js?v=1.87"></script>
+<script src="hw-survey.js?v=1.88"></script>
+<script src="hw-guide.js?v=1.88"></script>
+<script src="hw-mail-transport.js?v=1.88"></script>
+<script src="hw-mail-source.js?v=1.88"></script>
+<script src="hw-request-parser.js?v=1.88"></script>
+<script src="hw-request-reader.js?v=1.88"></script>
+<script src="hw-source-read.js?v=1.88"></script>
+<script src="hw-sheet-preview.js?v=1.88"></script>
+<script src="hw-hearing.js?v=1.88"></script>
+<script src="hw-hearing-ui.js?v=1.88"></script>
+<script src="hw-guide-ui.js?v=1.88"></script>
+<script src="hw-drive-sync.js?v=1.88"></script>
 <script>
 (()=>{
 const NS='http://www.w3.org/2000/svg';

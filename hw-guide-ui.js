@@ -19,7 +19,7 @@ function installHWGuide({getMeta,save,queueSave,readRef,writeRef,openSurvey,hasD
   const docTitles={selection:'事前機種選定・コスト試算シート',request:'業務依頼書'};
   let docRole='selection',docBusy=false,docSession=0,mailAccount='';
   const mail=GmailTransport.create({storage:{getItem:()=>getMailClient?.()||''}});
-  const docFields=[['preSite','店舗'],['preContact','事前の訪問予定・担当'],['preAddress','住所'],['preModel','候補機種'],['preTank','タンク'],['prePump','ポンプ'],['preUsage','事前の使用量'],['preOpPressure','⑶ 運転圧力（MPa）'],['preRequiredLow','最低水温時 必要流量（KR・L/分）'],['required','最高水温時 必要流量（KP・L/分）'],['preNote','要確認']];
+  const docFields=[['preSite','店舗'],['preContact','事前の訪問予定・担当'],['preAddress','住所'],['preModel','候補機種'],['preTank','タンク'],['prePump','ポンプ'],['preUsage','事前の使用量'],['preOpPressure','⑶ 運転圧力（MPa）'],['preRequiredLow','最低水温時 必要流量（KR・L/分）'],['required','最高水温時 必要流量（KP・KR・L/分）'],['preNote','要確認']];
   const currentName=()=>getMeta().name||survey().E11||extra().preSite||'現場名未設定';
   function docDisplay(){
     $('guideDocsTitle').textContent=docTitles[docRole];$('guideDocsSite').textContent='保存先：'+currentName();
@@ -333,7 +333,7 @@ function installHWGuide({getMeta,save,queueSave,readRef,writeRef,openSurvey,hasD
         const override=node('details',undefined,'guide-presel-fields');override.open=['siteFlowPressure','siteFlowRequired','siteFlowSource'].some(k=>extra()[k]);
         override.append(node('summary','メーカーからこの店舗だけ別の基準を指定されたとき'));
         const entries=node('div',undefined,'guide-fields');
-        entries.append(node('p','3欄そろうと店舗別指定を優先。試算シートの最低・最高水温時の値は変えません。','guide-hint'));
+        entries.append(node('p','3欄そろうと店舗別の指定も必須チェックとして追加。試算シートの最低・最高水温時の値は変えません。','guide-hint'));
         for(const e of ['siteFlowPressure','siteFlowRequired','siteFlowSource'])entries.append(extraField(e));
         override.append(entries);fields.append(override,extraField('flowBasisConfirmed'));
       }else for(const e of extras[id]||[])fields.append(extraField(e));

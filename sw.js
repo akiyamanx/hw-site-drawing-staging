@@ -1,9 +1,9 @@
-// COCOMI現調図（お試し）のサービスワーカー v1.87-stg（現調ガイド追加）
+// COCOMI現調図（お試し）のサービスワーカー v1.88-stg（現調ガイド追加）
 // 本番(/hw-site-drawing/)とお試し版は同じオリジンなので、キャッシュ名を分ける。本番のキャッシュは触らない。
 // 扱うのはこのフォルダ（登録 scope）の中の、同じオリジンの GET だけ。認証付き通信と GET 以外はキャッシュしない。
 // 画面はネット優先（毎回サーバーに確認）。届かないときだけ控えを使う。保存データには触らない。
 const IS_STAGING = /^\/hw-site-drawing-staging(\/|$)/.test((self.location && self.location.pathname) || '');
-const CACHE_NAME = IS_STAGING ? 'hwdraw-stg-v1.87-stg' : 'hwdraw-v1.69';
+const CACHE_NAME = IS_STAGING ? 'hwdraw-stg-v1.88-stg' : 'hwdraw-v1.69';
 const SCOPE_URL = new URL(self.registration ? self.registration.scope : './', self.location.href);
 function ownCache(name) {
   if (IS_STAGING) return name.indexOf('hwdraw-stg-') === 0;
@@ -12,19 +12,19 @@ function ownCache(name) {
 const ASSETS = [
   './',
   './index.html',
-  './hw-survey.js?v=1.87',
-  './hw-guide.js?v=1.87',
-  './hw-guide-ui.js?v=1.87',
-  './hw-sheet-preview.js?v=1.87',
-  './hw-hearing.js?v=1.87',
-  './hw-hearing-ui.js?v=1.87',
-  './hw-mail-transport.js?v=1.87',
-  './hw-mail-source.js?v=1.87',
-  './hw-request-parser.js?v=1.87',
-  './hw-request-reader.js?v=1.87',
-  './hw-source-read.js?v=1.87',
-  './hw-guide.css?v=1.87',
-  './hw-drive-sync.js?v=1.87',
+  './hw-survey.js?v=1.88',
+  './hw-guide.js?v=1.88',
+  './hw-guide-ui.js?v=1.88',
+  './hw-sheet-preview.js?v=1.88',
+  './hw-hearing.js?v=1.88',
+  './hw-hearing-ui.js?v=1.88',
+  './hw-mail-transport.js?v=1.88',
+  './hw-mail-source.js?v=1.88',
+  './hw-request-parser.js?v=1.88',
+  './hw-request-reader.js?v=1.88',
+  './hw-source-read.js?v=1.88',
+  './hw-guide.css?v=1.88',
+  './hw-drive-sync.js?v=1.88',
   './manifest.webmanifest',
   './opening.css',
   './opening.js',

@@ -39,7 +39,7 @@ const HWGuide = (() => {
   // Each entry: one-line flow label, action, counterpart, condition that needs escalation.
   const keyPoints = {
     prep:['接続先と台数を照合','営業が事前に聞き取った接続用途・台数を店舗で照合する。洗車機・高圧洗浄機・洗濯機など、純水にするものを一つずつ確認。使用回数と同時使用も念のため確認。写真は各工程の作業中にも撮る。','店舗責任者：接続希望と使い方／メーカー担当：事前選定の内容','候補と現場の希望が違う、必要流量が空欄・計算エラーならメーカーへ。仮選定を確定扱いにしない。'],
-    measure:['測定値で候補を判定','引込予定位置で測定口径を確認（測定口径と施工分岐径は別）。KPは0.2 MPa・最高水温、KRは試算シート⑶の運転圧力・最低水温で比較。水源・TDS・残留塩素も確認。井戸水は採水、復旧後は漏れ確認。','店舗責任者：水源・測定許可／メーカー担当：流量不足・採水の確認','流量不足・必要値不明・適切な口径で測れない場合は機種確定を保留し、メーカーへ相談。'],
+    measure:['測定値で候補を判定','引込予定位置で測定口径を確認（測定口径と施工分岐径は別）。KPは0.2 MPa・最高水温、KRは0.3 MPa・最高水温と⑶の運転圧力・最低水温の両方で比較。水源・TDS・残留塩素も確認。井戸水は採水、復旧後は漏れ確認。','店舗責任者：水源・測定許可／メーカー担当：流量不足・採水の確認','流量不足・必要値不明・適切な口径で測れない場合は機種確定を保留し、メーカーへ相談。'],
     size:['本体・タンク・ポンプの寸法','機種候補が決まってから3点の寸法、タンクの吐水口と保守余裕、屋外カバー・物置、送水ポンプの接続能力を確認。','メーカー担当：機種と仕様、接続先の上限／店舗：使えるスペース','仮機種未確定、置けない、接続先がポンプの能力を超える場合は配置・仕様の確定を保留。'],
     layout:['安全・動線を優先して提案','洗車場と給排水に近い場所を優先。タンクとポンプは一緒に置き、床・漏水時の影響・動線・保守・排水を確認。既設水栓全部への接続希望などは基本工事内の案を先に検討し、現地に案を示す。','店舗責任者：置き場所、動線、排水先の合意／メーカー担当：例外工事','排水条件を満たさない、設置案に合意がない場合は確定しない。追加工事は別途相談。'],
     route:['基本工事内か・切替を確認','各配管を実際のルートに沿って測り、接続機器の型式・口径・切替方法を確認。配管が通行や高所にかかる箇所も残す。','店舗責任者：通路と既存水道水ライン／メーカー担当：機器別切替方式・基本工事外の扱い','距離超過・接続先追加・高所や貫通が必要なら備考へ記録し、追加工事・再選定の要否を相談。'],
@@ -50,7 +50,7 @@ const HWGuide = (() => {
   function stageCriteria(key,ref){
     const l=ref?.limits||{};
     const fmtLimit=(v,unit)=>typeof v==='number'&&Number.isFinite(v)?v+unit:'原本確認';
-    if(key==='measure')return '測定口径：'+fmtLimit(l.meterDiameter,'A以上')+' ／ KP：0.2 MPa・最高水温 ／ KR：⑶の運転圧力・最低水温';
+    if(key==='measure')return '測定口径：'+fmtLimit(l.meterDiameter,'A以上')+' ／ KP：0.2 MPa・最高水温 ／ KR：0.3 MPa・最高水温 ＋ ⑶の運転圧力・最低水温';
     if(key==='size')return 'タンク周囲：'+fmtLimit(l.tankClear,'cm以上');
     if(key==='layout')return '排水勾配：'+fmtLimit(l.drainSlope,'%以上')+' ／ 吐出口と水面：'+fmtLimit(l.drainGap,'mm以上');
     if(key==='route')return '給水→本体 '+fmtLimit(l.feed,'m以内')+' ／ 本体→タンク '+fmtLimit(l.pure,'m以内')+' ／ タンク→ポンプ '+fmtLimit(l.pump,'m以内')+' ／ 送水合計 '+fmtLimit(l.out,'m以内')+' ／ 排水 '+fmtLimit(l.waste,'m以内');
@@ -69,7 +69,7 @@ const HWGuide = (() => {
     flow:['測定前に断水・放流の許可を得る。指定の測定キットと手順で、解放時流量、各動水圧時の流量、静水圧を確認。','圧力ごとのL/分と静水圧MPaを各欄へ。出せない圧力は空欄＋理由。','例：0.2MPaで24.8L/分、0.4MPaは到達不可'],
     quality:['原水の測定に適した場所でTDSと残留塩素を指定キット・手順で測る。測定器の表示単位も確認。','TDSと残留塩素は別々に、単位・測定位置も記録。','TDS 150µS/cm、残留塩素0.2mg/L（例）'],
     sample:['井戸水の場合は採水を忘れず、店舗に採水場所を確認。清潔な指定容器に採り、現場名・採水日・水源を表示してMFDへ引き渡す。','容器本数、採水位置、受渡し予定。採らなかった場合は理由。','井戸水、採水1本、12/22、担当者へ返却予定'],
-    judge:['KPは最高水温時の必要流量と0.2 MPaの実測を照合。KRは最低水温時の必要流量と⑶の運転圧力での実測を照合。不足・基準不明はマーフィードへ連絡。','基準値と実測値、候補変更が必要かを控える。数値判定だけで最終確定しない。','基準未記載のため判定待ち、担当者に確認依頼'],
+    judge:['KPは最高水温時の必要流量と0.2 MPaの実測を照合。KRは最高水温時の必要流量と0.3 MPa、最低水温時の必要流量と⑶の運転圧力での実測を別々に照合。不足・基準不明はマーフィードへ連絡。','基準値と実測値、候補変更が必要かを控える。数値判定だけで最終確定しない。','基準未記載のため判定待ち、担当者に確認依頼'],
     restore:['測定器を外した箇所を元に戻し、通水後に漏れや緩みがないか目視。店舗に復旧完了を伝える。','復旧時刻・漏れの有無、劣化部材などを記録。','12:10復旧、漏れなし、ホースバンド劣化あり'],
     model:['流量判定で候補を確認してから、候補の仕様図と設置可能な幅・奥行・高さ、屋内外、搬入経路を照合。不足や不明の場合は仮案として記録。','候補型式、寸法、設置場所、カバー・物置の必要性を記録。','候補機種A、屋外予定、機器カバー要確認'],
     tank:['「タンクを置ける範囲はどこまでですか？」 幅・奥行・高さ、吐出口方向と周囲のすき間を測る。','容量、基数、吐出口の向き、最小すき間を記録。','1,000L×1、吐出口右向き、最小すき間20cm'],
@@ -126,7 +126,7 @@ const HWGuide = (() => {
   ];
   const extraFields = [
     ...preFields,
-    ['chlorine','残留塩素（数値・単位）','text'],['required','最高水温時の必要流量 L/分（KPの基準）','number'],
+    ['chlorine','残留塩素（数値・単位）','text'],['required','最高水温時の必要流量 L/分（KP・KRの基準）','number'],
     ['siteFlowPressure','指定された動水圧（MPa）','number'],['siteFlowRequired','指定された必要流量（L/分）','number'],
     ['siteFlowSource','確認日・指示元（例：12/22 マーフィード電話）','text'],
     ['flowBasisConfirmed','この店舗の最新試算シート・メーカー回答の判定基準を確認した','checkbox'],
@@ -252,29 +252,34 @@ const HWGuide = (() => {
   }
   function flowAssessment(s,survey){
     const e=s.extra??{},series=modelSeries(e.preModel);
-    const result={id:'flow',stage:'measure',label:'流量判定',actual:null,limit:null,unit:'L/分',dir:'min',state:'unknown',message:''};
-    const hold=reason=>({...result,message:'判定保留：'+reason});
-    if(!series)return hold('試算シートの候補型式（KP／KR）を確認してください。不明ならマーフィードへ連絡。');
-    const kr=series==='KR', temp=kr?'最低水温時':'最高水温時';
-    const override=['siteFlowPressure','siteFlowRequired','siteFlowSource'].some(k=>String(e[k]??'').trim());
-    const pressure=override?operatingPressure(e.siteFlowPressure):kr?operatingPressure(e.preOpPressure):0.2;
-    const limit=number(override?e.siteFlowRequired:kr?e.preRequiredLow:e.required);
-    if(override&&(pressure===null||!(limit>0)||!String(e.siteFlowSource??'').trim()))return hold('店舗別指定の動水圧・必要流量・確認日と指示元をすべて記録。旧試算シートの値には戻しません。不明ならマーフィードへ連絡。');
-    if(pressure===null)return hold('KRは試算シート⑶の運転圧力が必要です。不明ならマーフィードへ連絡。');
-    const label=override?'店舗別指定：'+fmt(pressure)+' MPa（'+e.siteFlowSource.trim()+'）':series+'：'+fmt(pressure)+' MPa・'+temp;
-    const ref=({0.1:'N20',0.2:'N21',0.3:'N22',0.4:'N23'})[pressure];
-    const inSheet=ref?number(survey?.[ref]):null;
-    const aux=number(e.flowMeasuredPressure)===pressure?number(e.flowMeasuredRate):null;
-    const actual=inSheet??aux;
-    Object.assign(result,{label:series+' 流量判定',pressure,actual,limit:limit>0?limit:null});
-    if(!(limit>0))return hold(label+'の必要流量が未入力または不明。試算シートを確認し、記載なし・計算エラーはマーフィードへ連絡。');
-    if(inSheet!==null&&aux!==null&&inSheet!==aux)return hold(label+'：同じ圧力で異なる実測値が記録されています。採用する測定値を確認してください。');
-    if(actual===null)return hold(label+'の必要流量は '+fmt(limit)+' L/分。同じ動水圧での実測値がありません。別の圧力や静水圧では比較しません。測定できない場合はマーフィードへ連絡。');
-    const compare=label+' ／ 実測 '+fmt(actual)+' L/分 ／ 必要 '+fmt(limit)+' L/分';
-    if((kr||override)&&actual===limit)return hold(compare+'。基準と同値で上回っていません。マーフィードへ確認。');
-    if(actual<limit)return {...result,state:'over',message:'流量不足：'+compare+'（'+fmt(limit-actual)+' L/分不足）。機種を確定せず、マーフィードへ連絡してください。'};
-    if(e.flowBasisConfirmed!=='yes')return hold(compare+'。数値上は足りています。最新の試算シートまたは店舗別のメーカー指示で基準を照合し、確認欄にチェックしてください。');
-    return {...result,state:'clear',message:'流量条件を満たす：'+compare+'（'+(actual===limit?'基準と同値':fmt(actual-limit)+' L/分上回る')+'）。仮選定の流量条件のみ。'};
+    const result={id:'flow',stage:'measure',label:'流量判定',actual:null,limit:null,unit:'L/分',dir:'min',state:'unknown',message:'',details:[]};
+    if(!series)return {...result,message:'判定保留：試算シートの候補型式（KP／KR）を確認してください。不明ならマーフィードへ連絡。'};
+    const evaluate=(id,label,pressure,limit,strict)=>{
+      const pLabel=label+(pressure===null?'（圧力未設定）':'・'+fmt(pressure)+' MPa');
+      const ref=({0.1:'N20',0.2:'N21',0.3:'N22',0.4:'N23'})[pressure];
+      const inSheet=ref?number(survey?.[ref]):null;
+      const aux=pressure!==null&&number(e.flowMeasuredPressure)===pressure?number(e.flowMeasuredRate):null;
+      const actual=inSheet??aux;
+      const d={id,label:pLabel,pressure,actual,limit:limit>0?limit:null,state:'unknown',message:''};
+      const hold=reason=>({...d,message:reason});
+      if(pressure===null)return hold('⑶の運転圧力が不明。マーフィードへ連絡。');
+      if(!(limit>0))return hold('必要流量が未記入・計算エラー。マーフィードへ連絡。');
+      if(inSheet!==null&&aux!==null&&inSheet!==aux)return hold('同じ圧力の実測値が異なります。採用する値を確認。');
+      if(actual===null)return hold('必要 '+fmt(limit)+' L/分。同じ動水圧での実測値がありません。測れない場合はマーフィードへ連絡。');
+      const pair='実測 '+fmt(actual)+' L/分／必要 '+fmt(limit)+' L/分';
+      if(strict&&actual===limit)return hold(pair+'。基準と同値。マーフィードへ確認。');
+      if(actual<limit)return {...d,state:'over',message:pair+'（'+fmt(limit-actual)+' L/分不足）。マーフィードへ連絡。'};
+      return {...d,state:'clear',message:pair+'（'+(actual===limit?'基準と同値':fmt(actual-limit)+' L/分上回る')+'）。'};
+    };
+    const rows=[evaluate('high',series+' 最高水温時',series==='KR'?0.3:0.2,number(e.required),false)];
+    if(series==='KR')rows.push(evaluate('low','KR 最低水温時・⑶の運転圧力',operatingPressure(e.preOpPressure),number(e.preRequiredLow),true));
+    if(['siteFlowPressure','siteFlowRequired','siteFlowSource'].some(k=>String(e[k]??'').trim())){
+      const p=operatingPressure(e.siteFlowPressure),n=number(e.siteFlowRequired),src=String(e.siteFlowSource??'').trim();
+      rows.push(p===null||!(n>0)||!src?{id:'site',label:'店舗別指定',state:'unknown',message:'3欄を記録。旧試算シートの値には戻しません。不明ならマーフィードへ連絡。'}:evaluate('site','店舗別指定（'+src+'）',p,n,true));
+    }
+    const state=rows.some(r=>r.state==='over')?'over':rows.some(r=>r.state==='unknown')||e.flowBasisConfirmed!=='yes'?'unknown':'clear';
+    const headline=state==='over'?'⚠ 流量条件未達：機種を確定せずマーフィードへ連絡。':state==='clear'?'✅ すべての流量条件を満たす（仮選定の流量条件のみ）。':e.flowBasisConfirmed!=='yes'?'❔ 判定保留：最新の試算シート・メーカー指示を確認してください。':'❔ 判定保留：不足・未測定・基準不明を確認してください。';
+    return {...result,label:series+' 流量判定',state,details:rows,message:headline+'\n'+rows.map(r=>({clear:'✅ 条件クリア',over:'⚠ 流量不足',unknown:'❔ 保留'}[r.state])+'　'+r.label+'：'+r.message).join('\n')};
   }
   function assessments(s,survey,ref,group=null){
     return rules.filter(r=>!group||r[1]===group).map(([id,stage,label,key,limitKey,dir,unit,check])=>{

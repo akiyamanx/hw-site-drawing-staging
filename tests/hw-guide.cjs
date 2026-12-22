@@ -89,13 +89,13 @@ test('Ishida revised KP and KR comparison uses matching pressure and temperature
  assert.equal(calc(kp,{N21:'24.3',N22:'10'}).state,'clear');
  assert.match(calc(kp,{N21:'24.1'}).message,/不足.*マーフィード/);
  assert.equal(calc(kr,{N21:'19.3',N22:'30',N26:'0.4'}).state,'unknown');
- assert.equal(calc(kr,{N23:'21',N22:'10'}).state,'clear');
+ assert.equal(calc(kr,{N23:'21',N22:'25'}).state,'clear');
  assert.equal(calc({...kr,flowBasisConfirmed:''},{N23:'21'}).state,'unknown');
  assert.equal(calc(kr,{N23:'19.3'}).state,'over');
  assert.equal(calc(kr,{N23:'20'}).state,'unknown');
  assert.equal(calc({...kr,preRequiredLow:''},{N23:'99'}).state,'unknown');
  assert.equal(calc({...kr,preOpPressure:''},{N23:'99'}).state,'unknown');
- assert.equal(calc({...kr,preOpPressure:'0.45 MPa',flowMeasuredPressure:'0.450',flowMeasuredRate:'21'},{}).state,'clear');
+ assert.equal(calc({...kr,preOpPressure:'0.45 MPa',flowMeasuredPressure:'0.450',flowMeasuredRate:'21'},{N22:'25'}).state,'clear');
  assert.equal(calc({...kr,preOpPressure:'0.45',flowMeasuredPressure:'0.4',flowMeasuredRate:'21'},{}).state,'unknown');
  assert.equal(calc({...kr,preModel:''},{N23:'99',N21:'99',E13:'本体（HW-14KR2）'}).state,'unknown');
 });
@@ -106,7 +106,7 @@ test('a confirmed store-specific pair overrides the unchanged old PDF, never a p
  assert.equal(calc(extra,{N23:'20'}).state,'over');
  assert.match(calc(extra,{N23:'20'}).message,/店舗別指定.*24.2/);
  assert.equal(calc(extra,{N23:'24.2'}).state,'unknown');
- assert.equal(calc(extra,{N23:'25'}).state,'clear');
+ assert.equal(calc(extra,{N23:'25',N22:'25'}).state,'clear');
  assert.equal(calc({...extra,siteFlowSource:''},{N23:'25'}).state,'unknown');
  assert.equal(calc({...extra,siteFlowRequired:''},{N23:'25'}).state,'unknown');
  assert.equal(calc({...extra,flowBasisConfirmed:''},{N23:'25'}).state,'unknown');
@@ -114,4 +114,15 @@ test('a confirmed store-specific pair overrides the unchanged old PDF, never a p
  assert.equal(G.applyPreselection(s,d).extra.siteFlowRequired,undefined);
  assert.equal(G.applyPreselection(s,{...d,preSite:extra.preSite,preAddress:extra.preAddress}).extra.siteFlowRequired,'24.2');
  assert.equal(s.extra.preRequiredLow,'9.9');
+});
+
+test('KR requires both independent checks and reports each outcome; no green if either is missing',()=>{
+ const e={preModel:'HW-14KR2',preOpPressure:'0.4',preRequiredLow:'20',required:'24.2',flowBasisConfirmed:'yes'};
+ const run=v=>G.flowAssessment(G.clean({extra:e}),v);
+ assert.equal(run({N22:'24.1',N23:'21'}).state,'over');
+ assert.equal(run({N22:'25',N23:'19'}).state,'over');
+ assert.equal(run({N22:'25'}).state,'unknown');
+ assert.equal(run({N23:'21'}).state,'unknown');
+ assert.equal(run({N22:'25',N23:'21'}).state,'clear');
+ assert.deepEqual(run({N22:'25',N23:'19'}).details.map(d=>d.state),['clear','over']);
 });

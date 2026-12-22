@@ -40,7 +40,7 @@ const HWSourceRead=(()=>{
   if(totals.length){const max=numberUnit(totals[2],'t'),avg=numberUnit(totals[3],'t');if(max&&avg)uses.unshift('想定最大 '+max+'t/日・平均 '+avg+'t/日');}
   if(uses.length)out.preUsage=uses.join('、')+'。現地確認。';
   const kr=/KR[0-9]+$/i.test(out.preModel||''),kp=/KP[0-9]+$/i.test(out.preModel||'');
-  if(kr&&(!requiredLow||!op))out.preNote='KRの最低水温時必要流量または⑶の運転圧力が不明・計算エラー。マーフィードに確認し、判定は保留。';
+  if(kr&&(!requiredLow||!requiredHigh||!op))out.preNote='KRの最低・最高水温時必要流量または⑶の運転圧力が不明・計算エラー。マーフィードに確認し、判定は保留。';
   else if(kp&&!requiredHigh)out.preNote='KPの最高水温時必要流量が不明・計算エラー。マーフィードに確認し、判定は保留。';
   return out;
  }
