@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>COCOMI現調図 v1.90</title>
+<title>COCOMI現調図 v1.91</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0a9396">
 <meta name="mobile-web-app-capable" content="yes">
@@ -517,11 +517,11 @@ const AppProfile = (() => {
     if (!staging || typeof document === "undefined") return;
     const title = document.title || "";
     if (title && title.indexOf("（お試し）") === -1) {
-      document.title = title.replace("COCOMI現調図", "COCOMI現調図（お試し）").replace(/\bv1\.90\b/, "v1.90-stg");
+      document.title = title.replace("COCOMI現調図", "COCOMI現調図（お試し）").replace(/\bv1\.91\b/, "v1.91-stg");
     }
     const h1 = document.querySelector(".brandBlock h1");
     if (h1 && h1.textContent.indexOf("（お試し）") === -1) {
-      h1.textContent = h1.textContent.replace("COCOMI現調図", "COCOMI現調図（お試し）").replace(/\bv1\.90\b/, "v1.90-stg");
+      h1.textContent = h1.textContent.replace("COCOMI現調図", "COCOMI現調図（お試し）").replace(/\bv1\.91\b/, "v1.91-stg");
     }
     const app = document.querySelector("#homeGate .mg-app");
     if (app && app.textContent.indexOf("（お試し）") === -1) {
@@ -589,7 +589,7 @@ const AppProfile = (() => {
 
 <div class="card topBar">
   <div class="brandBlock">
-    <h1>COCOMI現調図 v1.90</h1>
+    <h1>COCOMI現調図 v1.91</h1>
     <p id="projectAutoStatus" class="small" style="margin:0" role="status">編集するとこの端末に自動保存します</p>
     <div class="note">Sペン/1本指＝作図・編集 ／ 2本指＝拡大縮小・図面移動 ／ 倍率表示をタップ＝倍率選択</div>
     <button type="button" class="home-back-btn" id="homeBackBtn">← ホーム</button>
@@ -599,6 +599,7 @@ const AppProfile = (() => {
     <button id="undo" class="primary">↶ 戻る</button>
     <button id="redo">↷ やり直し</button>
     <button id="cancel">✕ キャンセル</button>
+    <button type="button" id="resizeSymbolTop" class="hidden" aria-pressed="false">↔ 大きさを変える</button>
     <span id="modeBadge" class="modeBadge hidden"></span>
 
     <div class="mobilePanelButtons"><button id="mobileTools" type="button" aria-expanded="false">☰ ツール</button><button id="mobileSettings" type="button" aria-expanded="false">⚙ 設定</button></div>
@@ -1808,7 +1809,6 @@ function sizeHandlesNode(o){
   const hit=mk('rect',{class:'sizeHandle hit','data-id':o.id,'data-corner':corner,'data-cx':cx,'data-cy':cy,fill:'transparent'});
   const vis=mk('rect',{class:'sizeHandle vis','data-id':o.id,'data-corner':corner,'data-cx':cx,'data-cy':cy,
    fill:armed?'#f39a1e':'#fff',stroke:armed?'#b35f00':'#2f76d2'});
-  hit.addEventListener('pointerdown',startSizeHandle);vis.addEventListener('pointerdown',startSizeHandle);
   g.appendChild(hit);g.appendChild(vis);
  }
  return g;
@@ -3560,6 +3560,7 @@ function sync(){
  setFormLocked(objForm,false);setFormLocked(doorForm,false);setFormLocked(wallForm,false);
  updateLockUi();
  updateApplyButtons();
+ syncResizeControls();
  if(selected===null)return;
  if(selectedType==='obj'){
   const o=obj(selected);if(!o)return;ensureCatalogMeta(o);objForm.classList.remove('hidden');setFormLocked(objForm,!!o.locked);
@@ -3588,8 +3589,6 @@ function sync(){
   const isSym=isTransformableSymbol(o);
   O.symbolTransformBox.classList.toggle('hidden',!isSym);
   if(isSym){
-   const resize=document.getElementById('resizeSymbol'),active=sizeArmedId===o.id;
-   resize.textContent=active?'✓ 大きさ調整を終える':'↔ 大きさを変える';resize.setAttribute('aria-pressed',String(active));
    O.w.value=o.w.toFixed(2);O.h.value=o.h.toFixed(2);
    O.symRot.value=String(symbolRot(o));
   }
@@ -3787,23 +3786,37 @@ function startBentComment(e){
  drag={type:'bentComment',id:o.id,pid:e.pointerId,sx:p.x,sy:p.y,dx:o.commentDx||0,dy:o.commentDy||0,dirty:false};
  capture(e);sync();
 }
-document.getElementById('resizeSymbol').addEventListener('click',()=>{
+const resizeButtons=['resizeSymbolTop','resizeSymbol'].map(id=>document.getElementById(id));
+function resizeTarget(){
  const o=selectedType==='obj'?obj(selected):null;
- if(!isTransformableSymbol(o)||o.locked||isSketchAdjustMode()||cleanPreviewMode)return;
+ return isTransformableSymbol(o)&&!o.locked&&!isSketchAdjustMode()&&!cleanPreviewMode?o:null;
+}
+function syncResizeControls(){
+ const o=resizeTarget(),active=!!o&&sizeArmedId===o.id;
+ resizeButtons[0].classList.toggle('hidden',!o);
+ for(const b of resizeButtons){
+  b.textContent=active?'✓ 大きさ調整を終える':'↔ 大きさを変える';
+  b.setAttribute('aria-pressed',String(active));b.classList.toggle('active',active);
+ }
+}
+for(const button of resizeButtons)button.addEventListener('click',()=>{
+ const o=resizeTarget();if(!o)return;
  const finish=sizeArmedId===o.id;
  cancelMode(false);
  sizeArmedId=finish?null:o.id;
- // The settings drawer overlays the canvas on phones; return to the drawing.
- if(document.getElementById('mobileSettings')?.getAttribute('aria-expanded')==='true')document.getElementById('mobileSettings').click();
+ if(!finish)panMode=false;
+ // Close only the actual phone drawer, and only when entering from inside it.
+ const drawer=document.getElementById('mobileSettings');
+ if(!finish&&button===resizeButtons[1]&&matchMedia('(max-width:760px)').matches&&drawer?.getAttribute('aria-expanded')==='true')drawer.click();
  render();
- status.textContent=finish?'記号を指で動かせます。':'オレンジの角を動かすと、大きさが変わります。';
+ status.textContent=finish?'記号を指で動かせます。':'オレンジの角をドラッグ。続けて調整できます。';
 });
-function startSizeHandle(e){
+function startSizeHandle(e,handle){
  if(isSketchAdjustMode()){e.preventDefault();e.stopPropagation();status.textContent='🔒 下敷き調整中のため図面本体は編集できません。';return;}
  e.preventDefault();e.stopPropagation();
- const o=obj(Number(e.currentTarget.dataset.id));if(!o||sizeArmedId!==o.id)return;
+ const o=obj(Number(handle.dataset.id));if(!o||sizeArmedId!==o.id)return;
  if(o.locked){selectLockedOnly(o,'obj');return}
- const corner=e.currentTarget.dataset.corner,opp={tl:'br',tr:'bl',br:'tl',bl:'tr'}[corner];
+ const corner=handle.dataset.corner,opp={tl:'br',tr:'bl',br:'tl',bl:'tr'}[corner];
  const local=c=>({x:c.includes('r')?o.w:0,y:c.includes('b')?o.h:0});
  const a=symbolLocalToWorld(o,local(opp).x,local(opp).y);
  const grab=point(e),at=symbolLocalToWorld(o,local(corner).x,local(corner).y);
@@ -3978,6 +3991,21 @@ function touchGestureEnd(e){
 cv.addEventListener('pointerdown',touchGestureDown,true);
 // v1.56: 2本指のcapture処理を先に通し、完成図閲覧中の編集用pointerdownを遮断する。
 cv.addEventListener('pointerdown',e=>{if(cleanPreviewMode&&e.target!==cv)e.stopPropagation()},true);
+cv.addEventListener('pointerdown',e=>{
+ const o=resizeTarget();if(!o||sizeArmedId!==o.id||pinchGesture)return;
+ // A miss in resize mode shouldn't deselect or move the object. On small
+ // drawings choose the nearest corner so finger-friendly targets can overlap.
+ e.preventDefault();e.stopImmediatePropagation();
+ let nearest=null,limit=e.pointerType==='touch'?22:14;
+ for(const handle of draw.querySelectorAll('.sizeHandle.vis')){
+  const m=handle.getScreenCTM();if(!m)continue;
+  const p=new DOMPoint(Number(handle.dataset.cx),Number(handle.dataset.cy)).matrixTransform(m);
+  const d=Math.hypot(e.clientX-p.x,e.clientY-p.y);
+  if(d<=limit){nearest=handle;limit=d}
+ }
+ if(nearest)startSizeHandle(e,nearest);
+ else status.textContent='サイズ調整中。もう一度オレンジの角をつかんでください。';
+},true);
 cv.addEventListener('pointermove',touchGestureMove,true);
 cv.addEventListener('pointerup',touchGestureEnd,true);
 cv.addEventListener('pointercancel',touchGestureEnd,true);
@@ -4132,7 +4160,7 @@ cv.addEventListener('pointermove',e=>{
 function endDrag(e){
  if(!drag||e.pointerId!==drag.pid)return;try{cv.releasePointerCapture(e.pointerId)}catch(_){}
  const wasPan=drag.type==='pan',wasSize=drag.type==='sizeHandle',dirty=drag.dirty;drag=null;preview.replaceChildren();render();if(dirty&&!wasPan)commitHistory()
- if(wasSize&&String(status.textContent).startsWith('↔ 大きさ調整中'))status.textContent='';
+ if(wasSize&&sizeArmedId!==null)status.textContent='オレンジの角をドラッグ。続けて調整できます。';
 }
 cv.addEventListener('pointerup',endDrag);cv.addEventListener('pointercancel',endDrag);
 
