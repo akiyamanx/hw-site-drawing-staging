@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>COCOMI現調図 v1.89</title>
+<title>COCOMI現調図 v1.90</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0a9396">
 <meta name="mobile-web-app-capable" content="yes">
@@ -517,11 +517,11 @@ const AppProfile = (() => {
     if (!staging || typeof document === "undefined") return;
     const title = document.title || "";
     if (title && title.indexOf("（お試し）") === -1) {
-      document.title = title.replace("COCOMI現調図", "COCOMI現調図（お試し）").replace(/\bv1\.89\b/, "v1.89-stg");
+      document.title = title.replace("COCOMI現調図", "COCOMI現調図（お試し）").replace(/\bv1\.90\b/, "v1.90-stg");
     }
     const h1 = document.querySelector(".brandBlock h1");
     if (h1 && h1.textContent.indexOf("（お試し）") === -1) {
-      h1.textContent = h1.textContent.replace("COCOMI現調図", "COCOMI現調図（お試し）").replace(/\bv1\.89\b/, "v1.89-stg");
+      h1.textContent = h1.textContent.replace("COCOMI現調図", "COCOMI現調図（お試し）").replace(/\bv1\.90\b/, "v1.90-stg");
     }
     const app = document.querySelector("#homeGate .mg-app");
     if (app && app.textContent.indexOf("（お試し）") === -1) {
@@ -589,7 +589,7 @@ const AppProfile = (() => {
 
 <div class="card topBar">
   <div class="brandBlock">
-    <h1>COCOMI現調図 v1.89</h1>
+    <h1>COCOMI現調図 v1.90</h1>
     <p id="projectAutoStatus" class="small" style="margin:0" role="status">編集するとこの端末に自動保存します</p>
     <div class="note">Sペン/1本指＝作図・編集 ／ 2本指＝拡大縮小・図面移動 ／ 倍率表示をタップ＝倍率選択</div>
     <button type="button" class="home-back-btn" id="homeBackBtn">← ホーム</button>
@@ -849,8 +849,9 @@ const AppProfile = (() => {
       <div id="symbolTransformBox" class="hidden">
         <label class="inlineCheck"><input id="keepAspect" type="checkbox" checked> 縦横比を固定（横幅・縦幅と角ハンドル）</label>
         <div class="small" style="padding:7px 9px;background:#f6f7f9;border-radius:8px;margin:4px 0 6px">
-          大きさ：青枠の角の□をタップ（オレンジになります）→ そのまま角をスライドすると大きさが変わります。
+          ふだんは記号を指で動かせます。大きさを変えるときだけ、下のボタンを押してオレンジの角を動かします。
         </div>
+        <button type="button" id="resizeSymbol" aria-pressed="false">↔ 大きさを変える</button>
         <hr><div class="sectionTitle">向き（回転）</div>
         <div class="posrow" id="rotButtons">
           <button type="button" data-rot-step="-90">↺ −90°</button>
@@ -1598,7 +1599,7 @@ let objects=[],doors=[],walls=[];
 let zoom=1,viewX=-1,viewY=-1,panMode=false,lockPickMode=false;
 const touchPoints=new Map();
 let pinchGesture=null,touchPreGesture=null;
-let sizeArmedId=null; // v1.64: 角ハンドルをタップして「サイズ調整モード」にした記号
+let sizeArmedId=null; // 大きさを変えるボタンでのみ表示する、一時的な編集モード
 let projectMeta={id:`proj_${Date.now()}`,name:'',siteType:'',siteTypeCustom:'',lastExplicitSave:null};
 // v1.65: 寸法・型番を隠す表示スイッチ。表示だけの設定で、保存データは変えない。
 const DRAWING_ONLY_KEY=AppProfile.storageKey('hwDrawingOnlyProjects');
@@ -1765,8 +1766,22 @@ function rotatedBox(o){
  const W=o.w*c+o.h*s,H=o.w*s+o.h*c;
  return {W,H,dx:(o.w-W)/2,dy:(o.h-H)/2};
 }
+// The washer's source SVG has substantial empty space (including xMidYMid letterboxing).
+// Bound the painted artwork rather than that empty space without scaling or moving the original SVG.
+function washerInkBox(o){
+ if(o.formalId!=='car_wash')return null;
+ const aspect=1208581.48/2306083.48,h=Math.min(o.h,o.w/aspect),w=h*aspect;
+ return {x:(o.w-w)/2+w*.130,y:(o.h-h)/2+h*.068,w:w*.742,h:h*.865};
+}
+function positionBox(o){
+ const ink=washerInkBox(o);if(!ink)return rotatedBox(o);
+ const corners=[[ink.x,ink.y],[ink.x+ink.w,ink.y],[ink.x,ink.y+ink.h],[ink.x+ink.w,ink.y+ink.h]]
+  .map(([x,y])=>symbolLocalToWorld({...o,x:0,y:0},x,y));
+ const xs=corners.map(p=>p.x),ys=corners.map(p=>p.y),dx=Math.min(...xs),dy=Math.min(...ys);
+ return {dx,dy,W:Math.max(...xs)-dx,H:Math.max(...ys)-dy};
+}
 function clampSymbolPos(o){
- const b=rotatedBox(o);
+ const b=positionBox(o);
  o.x=clamp(o.x,-b.dx,Math.max(-b.dx,extent-b.W-b.dx));
  o.y=clamp(o.y,-b.dy,Math.max(-b.dy,extent-b.H-b.dy));
 }
@@ -1788,7 +1803,8 @@ function canvasPxPerMeter(){
 function sizeHandlesNode(o){
  const rot=symbolRot(o),g=mk('g',{class:'sizeHandles','data-id':o.id,'data-w':o.w,'data-h':o.h,transform:rot?`rotate(${rot} ${o.w/2} ${o.h/2})`:''});
  const armed=sizeArmedId===o.id;
- for(const [corner,cx,cy] of [['tl',0,0],['tr',o.w,0],['br',o.w,o.h],['bl',0,o.h]]){
+ const box=washerInkBox(o)||{x:0,y:0,w:o.w,h:o.h},r=box.x+box.w,b=box.y+box.h;
+ for(const [corner,cx,cy] of [['tl',box.x,box.y],['tr',r,box.y],['br',r,b],['bl',box.x,b]]){
   const hit=mk('rect',{class:'sizeHandle hit','data-id':o.id,'data-corner':corner,'data-cx':cx,'data-cy':cy,fill:'transparent'});
   const vis=mk('rect',{class:'sizeHandle vis','data-id':o.id,'data-corner':corner,'data-cx':cx,'data-cy':cy,
    fill:armed?'#f39a1e':'#fff',stroke:armed?'#b35f00':'#2f76d2'});
@@ -2936,6 +2952,7 @@ function demo(){
 function setMode(type,label){mode=type;modeBadge.textContent=label;modeBadge.classList.remove('hidden')}
 function cancelMode(msg=true){
  mode=null;doorMode=null;wallStart=null;preview.replaceChildren();modeBadge.classList.add('hidden');
+ if(sizeArmedId!==null){sizeArmedId=null;render()}
  document.getElementById('wallTool').classList.remove('active');
  document.querySelectorAll('[data-door]').forEach(b=>b.classList.remove('active'));
  if(msg)status.textContent='操作モードをキャンセルしました。'
@@ -3304,8 +3321,10 @@ function objectNode(o){
   }else if(o.kind==='bentLeader'){
    bentLeaderNode(o,body,g);
   }else if(o.formalId && formalSymbolData[o.formalId] && o.kind!=='photo'){
-   body.appendChild(mk('image',{x:0,y:0,width:o.w,height:o.h,href:symbolHref(o.formalId),preserveAspectRatio:'xMidYMid meet'}));
-   if(o.id===selected&&selectedType==='obj')body.appendChild(mk('rect',{x:0,y:0,width:o.w,height:o.h,fill:'none',stroke:'#2f76d2','stroke-width':.06,'stroke-dasharray':'.12 .10'}));
+   const ink=washerInkBox(o),box=ink||{x:0,y:0,w:o.w,h:o.h};
+   body.appendChild(mk('image',{x:0,y:0,width:o.w,height:o.h,href:symbolHref(o.formalId),preserveAspectRatio:'xMidYMid meet',...(ink?{'pointer-events':'none'}:{})}));
+   if(ink)body.appendChild(mk('rect',{x:box.x,y:box.y,width:box.w,height:box.h,fill:'transparent'}));
+   if(o.id===selected&&selectedType==='obj')body.appendChild(mk('rect',{x:box.x,y:box.y,width:box.w,height:box.h,fill:'none',stroke:'#2f76d2','stroke-width':.06,'stroke-dasharray':'.12 .10','pointer-events':'none'}));
   }else{
    if(o.kind==='photo'){
     body.appendChild(mk('rect',{x:0,y:0,width:o.w,height:o.h,rx:.04,fill:'#fff',stroke:'none'}));
@@ -3341,7 +3360,15 @@ function objectNode(o){
  if(isWpOutlet(o)&&o.showLabel!==false){
   g.appendChild(wpStackLabelNode(o));
  }else if(o.kind!=='photo'&&o.kind!=='bentLeader'&&o.showLabel!==false){
-  const b=symbolLabelBase(o),lx=b.x+o.fx,ly=b.y+o.fy,lab=mk('g',{'data-id':o.id,class:'label'}),hitW=Math.max(.35,[...o.name].length*(o.fontSize||.42)+.25);
+  const b=symbolLabelBase(o),lab=mk('g',{'data-id':o.id,class:'label'}),hitW=Math.max(.35,[...o.name].length*(o.fontSize||.42)+.25);
+  let lx=b.x+o.fx,ly=b.y+o.fy;
+  // Keep the default name inside the paper when the washer is against an edge.
+  // Explicit text offsets are still honored.
+  if(washerInkBox(o)&&!o.fx&&!o.fy){
+   const left=b.a==='start'?0:b.a==='end'?hitW:hitW/2,right=hitW-left,fs=o.fontSize||.42;
+   lx=clamp(o.x+lx,left,Math.max(left,extent-right))-o.x;
+   ly=clamp(o.y+ly,fs,Math.max(fs,extent-fs*.45))-o.y;
+  }
   let hx=lx-hitW/2;if(b.a==='start')hx=lx-.12;if(b.a==='end')hx=lx-hitW+.12;
   const hitH=Math.max(.30,(o.fontSize||.42)*1.6);
   lab.appendChild(mk('rect',{x:hx,y:ly-hitH/2,width:hitW,height:hitH,fill:'transparent'}));
@@ -3355,7 +3382,7 @@ function objectNode(o){
   if(o.id===selected&&selectedType==='obj'&&!o.locked){const h=mk('circle',{cx:tx,cy:ty,r:.22,fill:'#2f76d2',class:'arrowHandle','data-id':o.id});h.addEventListener('pointerdown',startArrow);g.appendChild(h)}
   const pt=mk('text',{x:o.w/2,y:o.h+.42,'font-size':.42,'text-anchor':'middle',fill:'#202327'});pt.textContent=o.name;g.appendChild(pt)
  }
- if(o.id===selected&&selectedType==='obj'&&!o.locked&&!cleanPreviewMode&&isTransformableSymbol(o))g.appendChild(sizeHandlesNode(o));
+ if(o.id===selected&&selectedType==='obj'&&sizeArmedId===o.id&&!o.locked&&!cleanPreviewMode&&isTransformableSymbol(o))g.appendChild(sizeHandlesNode(o));
  applyPointerPolicy(g,o);
  return g
 }
@@ -3514,6 +3541,7 @@ function doorNode(d){
 }
 
 function render(){
+ if(sizeArmedId!==null&&!(selectedType==='obj'&&selected===sizeArmedId&&!obj(selected)?.locked))sizeArmedId=null;
  renderGrid();renderSketch();draw.replaceChildren();
  objects.filter(o=>o.kind==='building').forEach(o=>draw.appendChild(objectNode(o)));
  walls.forEach(w=>draw.appendChild(wallNode(w)));
@@ -3560,6 +3588,8 @@ function sync(){
   const isSym=isTransformableSymbol(o);
   O.symbolTransformBox.classList.toggle('hidden',!isSym);
   if(isSym){
+   const resize=document.getElementById('resizeSymbol'),active=sizeArmedId===o.id;
+   resize.textContent=active?'✓ 大きさ調整を終える':'↔ 大きさを変える';resize.setAttribute('aria-pressed',String(active));
    O.w.value=o.w.toFixed(2);O.h.value=o.h.toFixed(2);
    O.symRot.value=String(symbolRot(o));
   }
@@ -3757,16 +3787,28 @@ function startBentComment(e){
  drag={type:'bentComment',id:o.id,pid:e.pointerId,sx:p.x,sy:p.y,dx:o.commentDx||0,dy:o.commentDy||0,dirty:false};
  capture(e);sync();
 }
+document.getElementById('resizeSymbol').addEventListener('click',()=>{
+ const o=selectedType==='obj'?obj(selected):null;
+ if(!isTransformableSymbol(o)||o.locked||isSketchAdjustMode()||cleanPreviewMode)return;
+ const finish=sizeArmedId===o.id;
+ cancelMode(false);
+ sizeArmedId=finish?null:o.id;
+ // The settings drawer overlays the canvas on phones; return to the drawing.
+ if(document.getElementById('mobileSettings')?.getAttribute('aria-expanded')==='true')document.getElementById('mobileSettings').click();
+ render();
+ status.textContent=finish?'記号を指で動かせます。':'オレンジの角を動かすと、大きさが変わります。';
+});
 function startSizeHandle(e){
  if(isSketchAdjustMode()){e.preventDefault();e.stopPropagation();status.textContent='🔒 下敷き調整中のため図面本体は編集できません。';return;}
  e.preventDefault();e.stopPropagation();
- const o=obj(Number(e.currentTarget.dataset.id));if(!o)return;
+ const o=obj(Number(e.currentTarget.dataset.id));if(!o||sizeArmedId!==o.id)return;
  if(o.locked){selectLockedOnly(o,'obj');return}
  const corner=e.currentTarget.dataset.corner,opp={tl:'br',tr:'bl',br:'tl',bl:'tr'}[corner];
  const local=c=>({x:c.includes('r')?o.w:0,y:c.includes('b')?o.h:0});
  const a=symbolLocalToWorld(o,local(opp).x,local(opp).y);
- selected=o.id;selectedType='obj';sizeArmedId=o.id;
- drag={type:'sizeHandle',id:o.id,pid:e.pointerId,corner,ax:a.x,ay:a.y,ow:o.w,oh:o.h,rot:symbolRot(o),
+ const grab=point(e),at=symbolLocalToWorld(o,local(corner).x,local(corner).y);
+ selected=o.id;selectedType='obj';
+ drag={type:'sizeHandle',id:o.id,pid:e.pointerId,corner,ax:a.x,ay:a.y,ox:at.x-grab.x,oy:at.y-grab.y,ow:o.w,oh:o.h,rot:symbolRot(o),
   sx2:corner.includes('r')?1:-1,sy2:corner.includes('b')?1:-1,keep:document.getElementById('keepAspect')?.checked!==false,
   cx:e.clientX,cy:e.clientY,started:false,dirty:false};
  capture(e);render();
@@ -3778,6 +3820,7 @@ function startBody(e){
  e.preventDefault();e.stopPropagation();const o=obj(Number(e.currentTarget.dataset.id));if(!o)return;
  if(o.locked){selectLockedOnly(o,'obj');return}
  selected=o.id;selectedType='obj';const p=point(e);
+ if(sizeArmedId!==null){sizeArmedId=null;render()}
  drag={type:'body',id:o.id,pid:e.pointerId,sx:p.x,sy:p.y,ox:o.x,oy:o.y,cx:e.clientX,cy:e.clientY,started:false,dirty:false};
  capture(e);sync()
 }
@@ -3971,10 +4014,9 @@ cv.addEventListener('pointermove',e=>{
    if(Math.hypot(e.clientX-drag.cx,e.clientY-drag.cy)<6)return;
    drag.started=true;
   }
-  const o=obj(drag.id);let nx=clamp(drag.ox+p.x-drag.sx,0,Math.max(0,extent-o.w)),ny=clamp(drag.oy+p.y-drag.sy,0,Math.max(0,extent-o.h));
-  const rr=Number(o.rot)||0; // v1.64: 回転中の記号は回転後の外形で枠内に収める
-  if(rr%180!==0){const a=rr*Math.PI/180,c=Math.abs(Math.cos(a)),sn=Math.abs(Math.sin(a)),W=o.w*c+o.h*sn,H=o.w*sn+o.h*c,ddx=(o.w-W)/2,ddy=(o.h-H)/2;nx=clamp(drag.ox+p.x-drag.sx,-ddx,Math.max(-ddx,extent-W-ddx));ny=clamp(drag.oy+p.y-drag.sy,-ddy,Math.max(-ddy,extent-H-ddy))}
-  drag.dirty ||= Math.abs(nx-o.x)>.001||Math.abs(ny-o.y)>.001;o.x=nx;o.y=ny
+  const o=obj(drag.id),beforeX=o.x,beforeY=o.y;
+  o.x=drag.ox+p.x-drag.sx;o.y=drag.oy+p.y-drag.sy;clampSymbolPos(o);
+  drag.dirty ||= Math.abs(o.x-beforeX)>.001||Math.abs(o.y-beforeY)>.001;
  }else if(drag.type==='sizeHandle'){
   const o=obj(drag.id);if(!o)return;
   if(!drag.started){
@@ -3982,7 +4024,7 @@ cv.addEventListener('pointermove',e=>{
    drag.started=true;
   }
   const r=drag.rot*Math.PI/180,ux=Math.cos(r),uy=Math.sin(r),vx=-uy,vy=ux;
-  const dx=p.x-drag.ax,dy=p.y-drag.ay,lx=dx*ux+dy*uy,ly=dx*vx+dy*vy;
+  const dx=p.x+drag.ox-drag.ax,dy=p.y+drag.oy-drag.ay,lx=dx*ux+dy*uy,ly=dx*vx+dy*vy;
   let w,h;
   if(drag.keep){
    let k=(drag.sx2*lx*drag.ow+drag.sy2*ly*drag.oh)/(drag.ow*drag.ow+drag.oh*drag.oh);
