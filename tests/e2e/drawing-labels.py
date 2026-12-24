@@ -17,6 +17,22 @@ window.labelLab={
       objects=[o];doors=[];walls=[];selected=o.id;selectedType='obj';
       setDrawingOnly(false);render();initHistory();return o.id;
     },
+    editorState(){
+      const o=selectedEntity()||objects[0], type=selectedType||'obj';
+      return {geometry:[o.x,o.y,o.w,o.h,o.width,o.height,o.x1,o.y1,o.x2,o.y2,o.lineLength],name:o.name,
+        text:[o.labelNameCustom,o.labelDimCustom],fonts:[o.labelNameSize,o.labelDimSize],
+        labels:[...draw.querySelectorAll('.drawingLabelGroup text,.wallHit text,.doorHit text,.label text,.annotationComment text')]
+          .filter(x=>x.closest('[data-id]')?.dataset.id===String(o.id))
+          .map(x=>[x.textContent,Number(x.getAttribute('font-size'))]),
+        valid:!!validateProjectPackage({schema:'HWGenchoDrawProject',drawing:state()})};
+    },
+    selectFirst(){selected=objects[0].id;selectedType='obj';render()},
+    addNote(){
+      const o=makeCatalogObject(Object.keys(catalog).find(k=>catalog[k].items.bentLeader),'bentLeader',3,3);
+      if(!o)throw new Error('missing note');
+      objects=[o];doors=[];walls=[];selected=o.id;selectedType='obj';
+      render();initHistory();
+    },
     info(){
       const o=objects[0], group=draw.querySelector('.drawingLabelGroup[data-id="'+o.id+'"]');
       return {body:[o.x,o.y,o.w,o.h],group:group?.getAttribute('transform'),text:[...(group?.querySelectorAll('text')||[])].map(n=>n.textContent),
@@ -24,6 +40,7 @@ window.labelLab={
     },
     screen(x,y){const p=new DOMPoint(x,y).matrixTransform(cv.getScreenCTM());return [p.x,p.y]},
     center(){const o=objects[0],p=groupCenter(o,'obj',measuredGroup(o,'obj'));return [p.x,p.y]},
+    fontAutosaved:async()=> (await dbGet('autosave:current'))?.data?.drawing?.objects?.[0]?.labelDimSize,
     autosaved:async()=> (await dbGet('autosave:current'))?.data?.drawing?.objects?.[0]?.labelTurn,
     hiddenAutosaved:async()=>{
       const o=(await dbGet('autosave:current'))?.data?.drawing?.objects?.[0];
@@ -195,5 +212,74 @@ with http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(Handler,d
         dims.check()
         assert len(page.evaluate('labelLab.structureText()'))==2
     print('PASS: wall and door retain independent legacy label controls')
+
+    # Actual phone controls, with one native range touch and independent keyboard adjustment.
+    page.set_viewport_size({'width':390,'height':844})
+    page.evaluate('labelLab.add()')
+    if page.locator('#mobileSettings').get_attribute('aria-expanded')!='true':
+        page.locator('#mobileSettings').tap()
+    editor=page.get_by_text('表記・文字サイズを変える',exact=True)
+    editor.tap()
+    geometry=page.evaluate('labelLab.editorState()')
+    name_text=page.locator('#drawingLabelNameCustom')
+    dim_text=page.locator('#drawingLabelDimCustom')
+    name_text.fill('洗車機 A（既設）')
+    name_text.press('Enter')
+    dim_text.fill('幅 2,500 mm（参考）')
+    dim_text.press('Enter')
+    name_slider=page.locator('#drawingLabelNameSize')
+    dim_slider=page.locator('#drawingLabelDimSize')
+    name_slider.scroll_into_view_if_needed()
+    box=name_slider.bounding_box()
+    page.touchscreen.tap(box['x']+box['width']*.68,box['y']+box['height']*.5)
+    assert int(name_slider.input_value())>450
+    orig_name_size=name_slider.input_value()
+    dim_slider.press('Home')
+    dim_slider.press('ArrowRight')
+    dim_slider.press('ArrowRight')
+    assert dim_slider.input_value()=='70' and orig_name_size==name_slider.input_value()
+    edited=page.evaluate('labelLab.editorState()')
+    assert edited['geometry']==geometry['geometry'] and edited['name']==geometry['name'] and edited['valid'],edited
+    assert edited['labels']==[['洗車機 A（既設）',int(orig_name_size)/1000],['幅 2,500 mm（参考）',.07]],edited
+    readback=page.evaluate('labelLab.exportTest()')
+    assert readback['text']==['洗車機 A（既設）','幅 2,500 mm（参考）'] and readback['png']>2000 and readback['stateSame'],readback
+    page.wait_for_function('async()=>await labelLab.fontAutosaved()===.07')
+    page.reload()
+    try: page.locator('#op-skip').click(timeout=1800)
+    except Exception: pass
+    page.locator('#homeContinue').click()
+    saved=page.evaluate('labelLab.editorState()')
+    assert saved==edited,(saved,edited)
+    page.locator('#mobileSettings').tap()
+    page.evaluate("labelLab.selectFirst()")
+    if not name_text.is_visible(): editor.tap()
+    page.get_by_role('button',name='表記・文字サイズを戻す',exact=True).tap()
+    reset=page.evaluate('labelLab.editorState()')
+    assert reset['geometry']==geometry['geometry'] and reset['text']==[None,None] and reset['fonts']==[None,None],reset
+    assert reset['labels'][0]==['洗車機',.42],reset
+    print('PASS: native touch range, independent font sizes, live drawing, PNG/Excel image, backup validation, reopen and reset')
+
+    page.set_viewport_size({'width':1024,'height':800})
+    for type_ in ['door','wall']:
+        page.evaluate('type=>labelLab.chooseStructure(type)',type_)
+        if not name_text.is_visible(): editor.click()
+        original=page.evaluate('labelLab.editorState()')
+        name_text.fill('既設 '+type_)
+        name_text.press('Enter')
+        dim_text.fill('現地実測')
+        dim_text.press('Enter')
+        dim_slider.press('End')
+        info=page.evaluate('labelLab.editorState()')
+        assert info['labels']==[['既設 '+type_,.38 if type_=='door' else .32],['現地実測',1.2]] and info['geometry']==original['geometry'],info
+        page.get_by_role('button',name='縦向き',exact=True).click()
+        assert page.evaluate('labelLab.editorState().labels')==info['labels']
+        page.locator('#lockSelected').click()
+        assert name_text.is_disabled() and dim_slider.is_disabled()
+    page.evaluate('labelLab.addNote()')
+    assert not page.locator('#drawingLabelDimensionEdit').is_visible()
+    name_text.fill('配管の写真を参照')
+    name_text.press('Enter')
+    assert page.evaluate('labelLab.editorState().labels')==[['配管の写真を参照',.3]]
+    print('PASS: wall and door legacy and grouped text, object lock and notes')
     assert not problems,problems
     browser.close()

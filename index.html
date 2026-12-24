@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>COCOMI現調図 v1.95</title>
+<title>COCOMI現調図 v1.96</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0a9396">
 <meta name="mobile-web-app-capable" content="yes">
@@ -198,6 +198,14 @@ body{overscroll-behavior:none}
 
 #selectionState{font-weight:600}
 .drawingLabelSettings{margin:8px 0;padding:9px;border:1px solid #d5e4ed;border-radius:9px;background:#f6fafc}
+.drawingLabelEdit{margin:7px 0 0;border-top:1px solid #d5e4ed}
+.drawingLabelEdit summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:700}
+.drawingLabelEdit summary::before{content:"▸";margin-right:7px}
+.drawingLabelEdit[open] summary::before{content:"▾"}
+.drawingLabelEdit label{display:block;margin-top:8px}
+.drawingLabelEdit input[type="text"]{width:100%;box-sizing:border-box;font-size:16px}
+.drawingLabelEdit input[type="range"]{display:block;width:100%;min-height:44px;margin:0;accent-color:#2f76d2}
+.drawingLabelEdit output{float:right;font-variant-numeric:tabular-nums}
 .drawingLabelSettings .posrow{display:flex;flex-wrap:wrap;gap:5px;margin:6px 0}
 .drawingLabelSettings button{flex:1;min-height:42px;white-space:nowrap}
 .drawingLabelSettings .inlineCheck{box-sizing:border-box;min-height:42px;flex:1;white-space:nowrap}
@@ -531,11 +539,11 @@ const AppProfile = (() => {
     if (!staging || typeof document === "undefined") return;
     const title = document.title || "";
     if (title && title.indexOf("（お試し）") === -1) {
-      document.title = title.replace("COCOMI現調図", "COCOMI現調図（お試し）").replace(/\bv1\.95\b/, "v1.95-stg");
+      document.title = title.replace("COCOMI現調図", "COCOMI現調図（お試し）").replace(/\bv1\.96\b/, "v1.96-stg");
     }
     const h1 = document.querySelector(".brandBlock h1");
     if (h1 && h1.textContent.indexOf("（お試し）") === -1) {
-      h1.textContent = h1.textContent.replace("COCOMI現調図", "COCOMI現調図（お試し）").replace(/\bv1\.95\b/, "v1.95-stg");
+      h1.textContent = h1.textContent.replace("COCOMI現調図", "COCOMI現調図（お試し）").replace(/\bv1\.96\b/, "v1.96-stg");
     }
     const app = document.querySelector("#homeGate .mg-app");
     if (app && app.textContent.indexOf("（お試し）") === -1) {
@@ -603,7 +611,7 @@ const AppProfile = (() => {
 
 <div class="card topBar">
   <div class="brandBlock">
-    <h1>COCOMI現調図 v1.95</h1>
+    <h1>COCOMI現調図 v1.96</h1>
     <p id="projectAutoStatus" class="small" style="margin:0" role="status">編集するとこの端末に自動保存します</p>
     <div class="note">Sペン/1本指＝作図・編集 ／ 2本指＝拡大縮小・図面移動 ／ 倍率表示をタップ＝倍率選択</div>
     <button type="button" class="home-back-btn" id="homeBackBtn">← ホーム</button>
@@ -835,6 +843,22 @@ const AppProfile = (() => {
         <button type="button" id="drawingLabelPlace" aria-pressed="false">文字を移動</button>
         <button type="button" id="drawingLabelReset">標準に戻す</button>
       </div>
+      <details id="drawingLabelEdit" class="drawingLabelEdit">
+        <summary>表記・文字サイズを変える</summary>
+        <div class="small">図面に載る文字だけ変わります。機器の型式や実寸は変わりません。</div>
+        <label for="drawingLabelNameCustom" id="drawingLabelNameCaption">名前の表記</label>
+        <input id="drawingLabelNameCustom" type="text" maxlength="120" autocomplete="off" aria-describedby="drawingLabelTextHelp">
+        <label for="drawingLabelNameSize">名前の文字サイズ <output id="drawingLabelNameSizeOut"></output></label>
+        <input id="drawingLabelNameSize" type="range" min="50" max="1200" step="10" aria-label="名前の文字サイズ">
+        <div id="drawingLabelDimensionEdit">
+          <label for="drawingLabelDimCustom">寸法の表記</label>
+          <input id="drawingLabelDimCustom" type="text" maxlength="120" autocomplete="off" aria-describedby="drawingLabelTextHelp">
+          <label for="drawingLabelDimSize">寸法の文字サイズ <output id="drawingLabelDimSizeOut"></output></label>
+          <input id="drawingLabelDimSize" type="range" min="50" max="1200" step="10" aria-label="寸法の文字サイズ">
+        </div>
+        <div id="drawingLabelTextHelp" class="small">表記を空欄にすると元の表示に戻ります。入力後に欄の外をタップしてください。</div>
+        <div class="posrow"><button type="button" id="drawingLabelStyleReset">表記・文字サイズを戻す</button></div>
+      </details>
       <div id="drawingLabelHelp" class="small">移動先をタップ。移動した文字は指やSペンでまとめて動かせます。</div>
     </section>
 
@@ -2768,6 +2792,8 @@ function validateProjectPackage(pkg){
    for(const n of numeric)if(n in item&&!(n==='pos'&&typeof item[n]==='string')&& (!Number.isFinite(item[n])||Math.abs(item[n])>1000))fail();
    for(const n of strings)if(n in item&&typeof item[n]!=='string')fail();
    if('labelTurn' in item&&item.labelTurn!==0&&item.labelTurn!==90)fail();
+   for(const k of ['labelNameCustom','labelDimCustom'])if(k in item&&(typeof item[k]!=='string'||item[k].length>120||/[\r\n]/.test(item[k])))fail();
+   for(const k of ['labelNameSize','labelDimSize'])if(k in item&&(!Number.isFinite(item[k])||item[k]<.05||item[k]>1.2))fail();
    if('labelDims' in item&&typeof item.labelDims!=='boolean')fail();
    if('labelNameVisible' in item&&typeof item.labelNameVisible!=='boolean')fail();
    if(key==='objects'){
@@ -3101,7 +3127,7 @@ function ensureWpLabel(o){
 function wpStackLabelNode(o){
  ensureWpLabel(o);
  const b=labelBase(o);let lx=b.x+(o.fx||0),ly=b.y+(o.fy||0);
- const fs=o.fontSize||.30,gap=Math.max(0,Number(o.wpLineGap)||0);
+ const fs=labelSize(o,'obj','name'),gap=Math.max(0,Number(o.wpLineGap)||0);
  const step=fs*1.05+gap;
  const lab=mk('g',{'data-id':o.id,class:'label wpStackLabel'});
  const widest=Math.max(2,wpVoltageText(o).length);
@@ -3187,7 +3213,7 @@ function annotationCommentBase(o){
  const minY=Math.min(r.y1,r.y2),maxY=Math.max(r.y1,r.y2);
  const mx=(r.x1+r.x2)/2,my=(r.y1+r.y2)/2;
  const gap=Number.isFinite(Number(o.gap))?Number(o.gap):.25;
- const fs=o.fontSize||.30;
+ const fs=labelSize(o,'obj','name');
  let x=mx,y=my;
  switch(o.pos||'top'){
   case'left':
@@ -3212,12 +3238,13 @@ function appendMultilineText(parent,text,x,y,fontSize){
  parent.appendChild(tx);return tx;
 }
 function annotationCommentNode(o,g){
- if(!labelNameShown(o,'obj')||!String(o.comment||'').trim())return;
- const b=annotationCommentBase(o),fs=o.fontSize||.30,lines=String(o.comment).split(/\r?\n/),maxChars=Math.max(...lines.map(s=>[...s].length),1);
+ const note=displayLabelName(o,'obj');
+ if(!labelNameShown(o,'obj')||!note.trim())return;
+ const b=annotationCommentBase(o),fs=labelSize(o,'obj','name'),lines=note.split(/\r?\n/),maxChars=Math.max(...lines.map(s=>[...s].length),1);
  const w=Math.max(.8,maxChars*fs*.62),h=Math.max(.38,lines.length*fs*1.25);
  const cg=mk('g',{'data-id':o.id,class:'bentComment annotationComment'});
  cg.appendChild(mk('rect',{x:b.x-w/2,y:b.y-fs*.85,width:w,height:h,fill:'transparent'}));
- appendMultilineText(cg,o.comment,b.x,b.y,fs);
+ appendMultilineText(cg,note,b.x,b.y,fs);
  cg.addEventListener('pointerdown',startBentComment);
  g.appendChild(cg);
 }
@@ -3357,12 +3384,43 @@ function adjustableLineNode(o,body){
  }
 }
 
-// One independently movable block per item. Distance is model-derived, not editable text.
+// Label overrides are presentation only; calculated lengths and catalog data stay unchanged.
 const labelSettings=document.getElementById('drawingLabelSettings');
 const labelPlaceButton=document.getElementById('drawingLabelPlace');
 const labelResetButton=document.getElementById('drawingLabelReset');
 const labelNameInput=document.getElementById('drawingLabelName');
 const labelDimInput=document.getElementById('drawingLabelDims');
+const labelEdit=document.getElementById('drawingLabelEdit');
+const labelStyleReset=document.getElementById('drawingLabelStyleReset');
+const labelEditor={
+ name:['labelNameCustom','labelNameSize','Name'],
+ dim:['labelDimCustom','labelDimSize','Dim']
+};
+const labelControl=(part,suffix)=>document.getElementById('drawingLabel'+labelEditor[part][2]+suffix);
+function baseLabelName(item,type){
+ if(type==='wall')return segmentWallDisplayName(item);
+ if(type==='door')return doorNames[item.type];
+ return isLabelNote(item)?item.comment||'':isWpOutlet(item)?'WP '+wpVoltageText(item):item.name||'';
+}
+function displayLabelName(item,type){return item.labelNameCustom||baseLabelName(item,type)}
+function baseLabelDimension(item,type,grouped=hasGroupLabel(item)){
+ if(type==='wall')return fmtMm(wallLengthInfo(item).len*1000)+(grouped?' mm':'mm');
+ if(type==='door')return grouped
+  ? 'W '+fmtMm(item.width*1000)+' × H '+fmtMm(item.height*1000)+' mm'
+  : 'W'+fmtMm(item.width*1000)+' H'+fmtMm(item.height*1000);
+ if(isAdjustableLine(item)||item.kind==='grating'){
+  const p=isAdjustableLine(item)?lineEndpoints(item):null;
+  const len=p?(item.lineLength||Math.hypot(p.x2-p.x1,p.y2-p.y1)):item.w;
+  return fmtMm(len*1000)+' mm';
+ }
+ return 'W '+fmtMm(item.w*1000)+' × D '+fmtMm(item.h*1000)+' mm';
+}
+function displayLabelDimension(item,type,grouped){return item.labelDimCustom||baseLabelDimension(item,type,grouped)}
+function labelSize(item,type,part){
+ return part==='name'
+  ? item.labelNameSize??(type==='wall'?.32:type==='door'?.38:item.kind==='photo'?.42:(item.fontSize||(isLabelNote(item)||isWpOutlet(item)?.30:.42)))
+  : item.labelDimSize??(type==='wall'?.34:type==='door'?.33:Math.min(item.fontSize||.42,.36));
+}
 const groupFont="Arial,'Noto Sans CJK JP','Noto Sans JP','Meiryo',sans-serif";
 const labelMeasure=document.createElement('canvas').getContext('2d');
 function hasGroupLabel(item){return item?.labelTurn===0||item?.labelTurn===90}
@@ -3378,7 +3436,7 @@ function labelDimShown(item,type,grouped=hasGroupLabel(item)){
  return canSetGroupSize(item,type)&&grouped&&item.labelDims!==false;
 }
 function canShowLabelName(item,type){
- return type!=='obj'||isWpOutlet(item)||String((isLabelNote(item)?item.comment:item.name)||'').trim().length>0;
+ return displayLabelName(item,type).trim().length>0;
 }
 function groupAnchor(item,type){
  if(type==='wall')return{x:(item.x1+item.x2)/2,y:(item.y1+item.y2)/2};
@@ -3402,17 +3460,12 @@ function defaultGroupCenter(item,type){
 }
 function groupLines(item,type,plain=drawingOnlyNow()){
  const name=labelNameShown(item,type,true),dims=!plain&&labelDimShown(item,type,true);
- if(type==='wall')return [...(name?[{text:segmentWallDisplayName(item),size:.32}]:[]),...(dims?[{text:fmtMm(wallLengthInfo(item).len*1000)+' mm',size:.34}]:[])];
- if(type==='door')return [...(name?[{text:doorNames[item.type],size:.38}]:[]),...(dims?[{text:'W '+fmtMm(item.width*1000)+' × H '+fmtMm(item.height*1000)+' mm',size:.33}]:[])];
- const fs=item.fontSize||.42;
- if(isLabelNote(item))return name?String(item.comment||'').split(/\r?\n/).filter(t=>t.trim()).map(text=>({text,size:fs})):[];
- const lines=!name?[]:isWpOutlet(item)?[{text:'WP',size:fs,gap:Math.max(0,Number(item.wpLineGap)||0)},{text:wpVoltageText(item),size:fs}]:
-  item.name?[{text:item.name,size:fs}]:[];
- if(dims){
-  const lineLength=isAdjustableLine(item)?(item.lineLength||Math.hypot(lineEndpoints(item).x2-lineEndpoints(item).x1,lineEndpoints(item).y2-lineEndpoints(item).y1)):item.kind==='grating'?item.w:0;
-  const text=lineLength?fmtMm(lineLength*1000)+' mm':'W '+fmtMm(item.w*1000)+' × D '+fmtMm(item.h*1000)+' mm';
-  lines.push({text,size:Math.min(fs,.36)});
- }
+ const fs=labelSize(item,type,'name');
+ const nameText=displayLabelName(item,type);
+ const lines=!name?[]:type==='obj'&&isWpOutlet(item)&&!item.labelNameCustom
+  ? [{text:'WP',size:fs,gap:Math.max(0,Number(item.wpLineGap)||0)},{text:wpVoltageText(item),size:fs}]
+  : nameText.split(/\r?\n/).filter(t=>t.trim()).map(text=>({text,size:fs}));
+ if(dims)lines.push({text:displayLabelDimension(item,type,true),size:labelSize(item,type,'dim')});
  return lines;
 }
 function measuredGroup(item,type){
@@ -3481,8 +3534,64 @@ function syncGroupSettings(){
  labelNameInput.checked=canShowLabelName(item,type)&&labelNameShown(item,type);
  document.getElementById('drawingLabelDimRow').classList.toggle('hidden',type==='obj'&&!canSetGroupSize(item,type));
  labelDimInput.disabled=disabled;labelDimInput.checked=labelDimShown(item,type);
+ syncLabelEditor(item,type,disabled,isNote);
  document.getElementById('drawingLabelHelp').textContent=!hasText?'表示したい文字にチェックを入れてください。':mode==='labelPlace'?'図面で文字を置きたい場所をタップ。':'「文字を移動」で移動先をタップ。移動した文字は指やSペンでまとめて動かせます。';
 }
+function syncLabelEditor(item,type,disabled,isNote){
+ const canDim=type!=='obj'||canSetGroupSize(item,type);
+ document.getElementById('drawingLabelDimensionEdit').hidden=!canDim;
+ document.getElementById('drawingLabelNameCaption').textContent=isNote?'コメントの表記':'名前の表記';
+ const nameSize=labelControl('name','Size').previousElementSibling;
+ nameSize.firstChild.nodeValue=isNote?'コメントの文字サイズ ':'名前の文字サイズ ';
+ labelControl('name','Size').setAttribute('aria-label',nameSize.firstChild.nodeValue.trim());
+ for(const [part,[textKey,sizeKey]] of Object.entries(labelEditor)){
+  const text=labelControl(part,'Custom'),slider=labelControl(part,'Size'),out=labelControl(part,'SizeOut');
+  const ok=part==='name'||canDim;
+  text.disabled=slider.disabled=disabled||!ok;
+  if(!ok)continue;
+  const placeholder=part==='name'?baseLabelName(item,type):baseLabelDimension(item,type);
+  if(document.activeElement!==text||text.dataset.entity!==String(item.id))text.value=item[textKey]||'';
+  text.dataset.entity=String(item.id);
+  text.placeholder=placeholder.replace(/\r?\n/g,' ').slice(0,120);
+  const mm=Math.round(labelSize(item,type,part)*1000);
+  if(document.activeElement!==slider||slider.dataset.entity!==String(item.id))slider.value=String(mm);
+  slider.dataset.entity=String(item.id);
+  out.textContent=fmtMm(mm)+' mm';
+  slider.setAttribute('aria-valuetext',fmtMm(mm)+' mm');
+ }
+ labelStyleReset.disabled=disabled||!Object.values(labelEditor).some(([t,f])=>t in item||f in item);
+}
+for(const [part,[textKey,sizeKey]] of Object.entries(labelEditor)){
+ const text=labelControl(part,'Custom'),slider=labelControl(part,'Size');
+ text.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();text.blur()}};
+ text.onchange=()=>{
+  const item=selectedEntity(),type=selectedType;
+  if(!groupLabelEditable(item)||text.dataset.entity!==String(item.id)||text.disabled)return;
+  const value=text.value.trim().slice(0,120);text.value=value;
+  if(value===(item[textKey]||''))return;
+  if(value)item[textKey]=value;else delete item[textKey];
+  // An unconfigured equipment dimension can be shown immediately on first entry.
+  if(value&&part==='dim'&&type==='obj'&&!hasGroupLabel(item)&&item.labelDims===undefined)item.labelTurn=0;
+  render();commitHistory();
+ };
+ let changedItem=null;
+ slider.oninput=()=>{
+  const item=selectedEntity();
+  if(!groupLabelEditable(item)||slider.dataset.entity!==String(item.id)||slider.disabled)return;
+  const size=clamp(Number(slider.value)/1000,.05,1.2);
+  if(size===labelSize(item,selectedType,part))return;
+  item[sizeKey]=size;changedItem=item;render();
+ };
+ slider.onchange=()=>{
+  if(changedItem){changedItem=null;commitHistory();}
+ };
+ slider.onblur=slider.onchange;
+}
+labelStyleReset.onclick=()=>{
+ const item=selectedEntity();if(!groupLabelEditable(item)||labelStyleReset.disabled)return;
+ for(const [t,f] of Object.values(labelEditor)){delete item[t];delete item[f];}
+ render();commitHistory();status.textContent='表記と文字サイズを元に戻しました。';
+};
 function groupLabelEditable(item){return item&&!item.locked&&!isSketchAdjustMode()&&!cleanPreviewMode}
 function setLabelTurn(turn){
  const item=selectedEntity();if(!groupLabelEditable(item))return;
@@ -3606,13 +3715,14 @@ function objectNode(o){
   }));
  }
  if(o.kind==='leaderLine'&&!hasGroupLabel(o))annotationCommentNode(o,g);
- if(!hasGroupLabel(o)&&isWpOutlet(o)&&labelNameShown(o,'obj')){
+ const displayName=displayLabelName(o,'obj'),nameFont=labelSize(o,'obj','name');
+ if(!hasGroupLabel(o)&&isWpOutlet(o)&&!o.labelNameCustom&&labelNameShown(o,'obj')){
   g.appendChild(wpStackLabelNode(o));
- }else if(!hasGroupLabel(o)&&o.kind!=='photo'&&!isLabelNote(o)&&labelNameShown(o,'obj')&&o.name){
-  const b=symbolLabelBase(o),lab=mk('g',{'data-id':o.id,class:'label'}),hitW=Math.max(.35,[...o.name].length*(o.fontSize||.42)+.25);
+ }else if(!hasGroupLabel(o)&&o.kind!=='photo'&&!isLabelNote(o)&&labelNameShown(o,'obj')&&displayName){
+  const b=symbolLabelBase(o),lab=mk('g',{'data-id':o.id,class:'label'}),hitW=Math.max(.35,[...displayName].length*nameFont+.25);
   let lx=b.x+o.fx,ly=b.y+o.fy;
   if(!o.fx&&!o.fy){
-   const fs=o.fontSize||.42,ink=positionBox(o),worldX=o.x+lx,worldY=o.y+ly;
+   const fs=nameFont,ink=positionBox(o),worldX=o.x+lx,worldY=o.y+ly;
    const minY=fs+.02,maxY=extent-fs*.5-.02;
    const boundX=()=>b.a==='start'?[0,hitW]:b.a==='end'?[hitW,0]:[hitW/2,hitW/2];
    let [left,right]=boundX();
@@ -3629,17 +3739,17 @@ function objectNode(o){
    ly=clamp(o.y+ly,minY,Math.max(minY,maxY))-o.y;
   }
   let hx=lx-hitW/2;if(b.a==='start')hx=lx-.12;if(b.a==='end')hx=lx-hitW+.12;
-  const hitH=Math.max(.30,(o.fontSize||.42)*1.6);
+  const hitH=Math.max(.30,nameFont*1.6);
   lab.appendChild(mk('rect',{x:hx,y:ly-hitH/2,width:hitW,height:hitH,fill:'transparent'}));
-  const ta={x:lx,y:ly,'font-size':(o.fontSize||.42),'text-anchor':b.a,fill:'#202327'};
+  const ta={x:lx,y:ly,'font-size':nameFont,'text-anchor':b.a,fill:'#202327'};
   if(b.mid)ta['dominant-baseline']='middle';
-  const tx=mk('text',ta);tx.textContent=o.name;lab.appendChild(tx);
+  const tx=mk('text',ta);tx.textContent=displayName;lab.appendChild(tx);
   lab.addEventListener('pointerdown',startLabel);g.appendChild(lab)
  }else if(o.kind==='photo'){
   const sx=o.w/2,sy=o.h/2,tx=o.ax-o.x,ty=o.ay-o.y;
   g.appendChild(mk('line',{x1:sx,y1:sy,x2:tx,y2:ty,stroke:'#2f3338','stroke-width':.06,'marker-end':'url(#arrow)'}));
   if(o.id===selected&&selectedType==='obj'&&!o.locked){const h=mk('circle',{cx:tx,cy:ty,r:.22,fill:'#2f76d2',class:'arrowHandle','data-id':o.id});h.addEventListener('pointerdown',startArrow);g.appendChild(h)}
-  const pt=mk('text',{x:o.w/2,y:o.h+.42,'font-size':.42,'text-anchor':'middle',fill:'#202327'});pt.textContent=o.name;if(!hasGroupLabel(o)&&labelNameShown(o,'obj'))g.appendChild(pt)
+  const pt=mk('text',{x:o.w/2,y:o.h+.42,'font-size':nameFont,'text-anchor':'middle',fill:'#202327'});pt.textContent=displayName;if(!hasGroupLabel(o)&&labelNameShown(o,'obj'))g.appendChild(pt)
  }
  if(o.id===selected&&selectedType==='obj'&&sizeArmedId===o.id&&!o.locked&&!cleanPreviewMode&&isTransformableSymbol(o))g.appendChild(sizeHandlesNode(o));
  applyPointerPolicy(g,o);
@@ -3678,15 +3788,15 @@ function wallLengthInfo(w){
 
 function addWallLengthText(g,w){
  if(!w.showLen||drawingOnlyNow())return;
- const p=wallLengthInfo(w),label=fmtMm(p.len*1000)+'mm';
+ const p=wallLengthInfo(w),label=displayLabelDimension(w,'wall',false),size=labelSize(w,'wall','dim');
  const tg=mk('g',{
   class:'wallLenText','data-id':w.id,
   transform:`translate(${p.x} ${p.y}) rotate(${p.angle})`
  });
- const wid=Math.max(1.35,label.length*.30);
- tg.appendChild(mk('rect',{x:-wid/2,y:-.40,width:wid,height:.80,fill:'transparent'}));
+ const wid=Math.max(1.35,[...label].length*size*.90),half=Math.max(.40,size*.75);
+ tg.appendChild(mk('rect',{x:-wid/2,y:-half,width:wid,height:2*half,fill:'transparent'}));
  const t=mk('text',{
-  x:0,y:0,'font-size':.34,'text-anchor':'middle',
+  x:0,y:0,'font-size':size,'text-anchor':'middle',
   'dominant-baseline':'middle',fill:'#202327'
  });
  t.textContent=label;tg.appendChild(t);
@@ -3703,12 +3813,12 @@ function addWallMaterialText(g,w){
  if(angle<-90)angle+=180;
  const mx=(w.x1+w.x2)/2,my=(w.y1+w.y2)/2;
  const ux=-dy/len,uy=dx/len,gap=.55;
- const label=segmentWallDisplayName(w);
+ const label=displayLabelName(w,'wall'),size=labelSize(w,'wall','name');
  const x=mx-ux*gap,y=my-uy*gap;
  const tg=mk('g',{transform:`translate(${x} ${y}) rotate(${angle})`,'pointer-events':'none'});
- const wid=Math.max(1.8,[...label].length*.31);
- tg.appendChild(mk('rect',{x:-wid/2,y:-.38,width:wid,height:.76,fill:'#fff','fill-opacity':.82,stroke:'none'}));
- const tx=mk('text',{x:0,y:0,'font-size':.32,'text-anchor':'middle','dominant-baseline':'middle',fill:'#202327'});
+ const wid=Math.max(1.8,[...label].length*size),half=Math.max(.38,size*.68);
+ tg.appendChild(mk('rect',{x:-wid/2,y:-half,width:wid,height:2*half,fill:'#fff','fill-opacity':.82,stroke:'none'}));
+ const tx=mk('text',{x:0,y:0,'font-size':size,'text-anchor':'middle','dominant-baseline':'middle',fill:'#202327'});
  tx.textContent=label;tg.appendChild(tx);g.appendChild(tg);
 }
 
@@ -3748,8 +3858,8 @@ function doorBasePoint(d,o,role){
 function addDoorText(g,d,role,text,o,size){
  const p=doorBasePoint(d,o,role),nx=role==='name'?d.nameNx:d.dimNx,ny=role==='name'?d.nameNy:d.dimNy;
  const tg=mk('g',{'data-id':d.id,'data-role':role,class:'doorText',transform:`translate(${p.x+nx} ${p.y+ny}) rotate(${p.rot})`});
- const wid=Math.max(1.25,[...text].length*size*.82);
- tg.appendChild(mk('rect',{x:-wid/2,y:-.42,width:wid,height:.84,fill:'transparent'}));
+ const wid=Math.max(1.25,[...text].length*size*.82),half=Math.max(.42,size*.75);
+ tg.appendChild(mk('rect',{x:-wid/2,y:-half,width:wid,height:2*half,fill:'transparent'}));
  const t=mk('text',{x:0,y:0,'font-size':size,'text-anchor':'middle','dominant-baseline':'middle',fill:'#202327'});t.textContent=text;tg.appendChild(t);
  tg.addEventListener('pointerdown',startDoorText);g.appendChild(tg)
 }
@@ -3790,8 +3900,8 @@ function doorNode(d){
    else g.appendChild(mk('line',{x1:o.x1+q,y1:o.y1+a,x2:o.x1+q,y2:o.y1+b,stroke:shStroke,'stroke-width':.08}));
   }
  }
- if(!hasGroupLabel(d)&&d.showName)addDoorText(g,d,'name',doorNames[d.type],o,.38);
- if(!hasGroupLabel(d)&&d.showDim&&!drawingOnlyNow())addDoorText(g,d,'dim',`W${fmtMm(d.width*1000)} H${fmtMm(d.height*1000)}`,o,.33);
+ if(!hasGroupLabel(d)&&d.showName)addDoorText(g,d,'name',displayLabelName(d,'door'),o,labelSize(d,'door','name'));
+ if(!hasGroupLabel(d)&&d.showDim&&!drawingOnlyNow())addDoorText(g,d,'dim',displayLabelDimension(d,'door',false),o,labelSize(d,'door','dim'));
  g.appendChild(mk('line',{x1:o.x1,y1:o.y1,x2:o.x2,y2:o.y2,stroke:'transparent','stroke-width':.8}));
  g.addEventListener('pointerdown',startDoor);
  applyPointerPolicy(g,d);
