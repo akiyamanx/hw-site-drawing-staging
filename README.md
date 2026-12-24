@@ -54,3 +54,6 @@ April template list selections appear in the survey form and matching guide inpu
 
 ### v1.81 staging: original hearing workbook
 A separate workbook editor supports Rev.20260420, any matching store tabs (up to 20), the original's input cells, checkbox values, daily and hourly counts, notes and missing/balance warnings. The original layout and all non-input records are retained. Only changed input cell XML and the workbook's recalc-on-open flag change in an exported copy; Excel will recompute original formulas and conditional formatting on open. Original workbook file and edited values stay local; a separate manual Drive private version transfer keeps all stores together without changing drawing drafts. Confirm before switching versions, with prior local copy retained. No external email is sent by the app.
+
+### お試し版 v1.93：図面の文字を移動
+記号・壁・建具を選び、選択中の設定の「横向き」「縦向き」で名称と寸法をひとまとめにします。「文字を移動」から図面内の置き場所をタップし、移動した文字は直接ドラッグで微調整できます。記号本体は動かず、自動の引出線は入りません。元の個別位置へは「標準に戻す」。編集画面と図面画像出力で同じ位置・向きを使い、文字の設定は図面データに保存されます。
