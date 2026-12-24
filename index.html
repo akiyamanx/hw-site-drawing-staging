@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>COCOMI現調図 v2.00</title>
+<title>COCOMI現調図 v2.01</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0a9396">
 <meta name="mobile-web-app-capable" content="yes">
@@ -539,11 +539,11 @@ const AppProfile = (() => {
     if (!staging || typeof document === "undefined") return;
     const title = document.title || "";
     if (title && title.indexOf("（お試し）") === -1) {
-      document.title = title.replace("COCOMI現調図", "COCOMI現調図（お試し）").replace(/\bv2\.00\b/, "v2.00-stg");
+      document.title = title.replace("COCOMI現調図", "COCOMI現調図（お試し）").replace(/\bv2\.01\b/, "v2.01-stg");
     }
     const h1 = document.querySelector(".brandBlock h1");
     if (h1 && h1.textContent.indexOf("（お試し）") === -1) {
-      h1.textContent = h1.textContent.replace("COCOMI現調図", "COCOMI現調図（お試し）").replace(/\bv2\.00\b/, "v2.00-stg");
+      h1.textContent = h1.textContent.replace("COCOMI現調図", "COCOMI現調図（お試し）").replace(/\bv2\.01\b/, "v2.01-stg");
     }
     const app = document.querySelector("#homeGate .mg-app");
     if (app && app.textContent.indexOf("（お試し）") === -1) {
@@ -611,7 +611,7 @@ const AppProfile = (() => {
 
 <div class="card topBar">
   <div class="brandBlock">
-    <h1>COCOMI現調図 v2.00</h1>
+    <h1>COCOMI現調図 v2.01</h1>
     <p id="projectAutoStatus" class="small" style="margin:0" role="status">編集するとこの端末に自動保存します</p>
     <div class="note">Sペン/1本指＝作図・編集 ／ 2本指＝拡大縮小・図面移動 ／ 倍率表示をタップ＝倍率選択</div>
     <button type="button" class="home-back-btn" id="homeBackBtn">← ホーム</button>
@@ -3856,7 +3856,14 @@ function objectNode(o){
   lab.addEventListener('pointerdown',startLabel);g.appendChild(lab)
  }else if(o.kind==='photo'){
   const sx=o.w/2,sy=o.h/2,tx=o.ax-o.x,ty=o.ay-o.y;
-  g.appendChild(mk('line',{x1:sx,y1:sy,x2:tx,y2:ty,stroke:'#2f3338','stroke-width':.06,'marker-end':'url(#arrow)'}));
+  const dx=tx-sx,dy=ty-sy;
+  // Clip the visible leader at the first edge along the ray to its saved tip.
+  // A tip inside the photo still has an editor handle, but no line over the image.
+  const span=Math.max(Math.abs(dx)/sx,Math.abs(dy)/sy);
+  if(span>1+1e-9)g.appendChild(mk('line',{
+   x1:sx+dx/span,y1:sy+dy/span,x2:tx,y2:ty,
+   stroke:'#2f3338','stroke-width':.06,'marker-end':'url(#arrow)','data-photo-leader':''
+  }));
   if(o.id===selected&&selectedType==='obj'&&!o.locked){const h=mk('circle',{cx:tx,cy:ty,r:.22,fill:'#2f76d2',class:'arrowHandle','data-id':o.id});h.addEventListener('pointerdown',startArrow);g.appendChild(h)}
   const pt=mk('text',{x:o.w/2,y:o.h+.42,'font-size':nameFont,'text-anchor':'middle',fill:'#202327'});pt.textContent=displayName;if(!hasGroupLabel(o)&&labelNameShown(o,'obj'))g.appendChild(pt)
  }

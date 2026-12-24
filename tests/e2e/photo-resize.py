@@ -1,4 +1,4 @@
-"""Resize a photo by touch/pen without moving its arrow tip."""
+"""Resize a photo and keep its leader clipped to the frame."""
 import io, re
 from PIL import Image
 import functools
@@ -30,10 +30,31 @@ with http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Handler
         page.route('https://**/*',lambda r:r.abort())
         verify="""window.photoLab={
           geometry:()=>{const o=objects.find(o=>o.kind==='photo');return [o.x,o.y,o.w,o.h,o.ax,o.ay]},
+          leader:root=>{
+            const el=(root||draw).querySelector('[data-photo-leader]');
+            return el?['x1','y1','x2','y2'].map(k=>Number(el.getAttribute(k))):null;
+          },
+          edges:()=>{
+            const o=objects.find(o=>o.kind==='photo'),{w,h,ax,ay}=o;
+            const cases=[
+              [-2,h/2,0,h/2],[w+2,h/2,w,h/2],
+              [w/2,-2,w/2,0],[w/2,h+2,w/2,h],
+              [1.5*w,1.5*h,w,h],[-w/2,-h/2,0,0],
+              [w/2,h/2], [w,h/2]
+            ];
+            const checked=cases.map(([tx,ty,sx,sy])=>{
+              o.ax=o.x+tx;o.ay=o.y+ty;render();
+              return {actual:photoLab.leader(),expected:sx===undefined?null:[sx,sy,tx,ty],
+                tipHandle:!!draw.querySelector('.arrowHandle')};
+            });
+            o.ax=ax;o.ay=ay;render();
+            return checked;
+          },
           pack:async()=>{const svg=buildExcelSvg(),img=svg.querySelector('image[href^="data:image/jpeg"]');
             return {wh:[img.getAttribute('width'),img.getAttribute('height')].map(Number),
               crop:img.getAttribute('preserveAspectRatio'),
               guides:svg.querySelectorAll('.arrowHandle,.sizeHandle').length,
+              leader:photoLab.leader(svg),
               png:(await excelPng(svg,extent)).byteLength};
           }
         };"""
@@ -59,6 +80,11 @@ with http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Handler
         center=lambda:page.evaluate('photoLab.geometry()')
         initial=center()
         assert initial[2:4]==[3.2,2.2],initial
+        for outcome in page.evaluate('photoLab.edges()'):
+            actual,expected=outcome['actual'],outcome['expected']
+            assert outcome['tipHandle'],outcome
+            assert ((actual is None) if expected is None else
+                actual and all(abs(a-b)<1e-8 for a,b in zip(actual,expected))),outcome
         page.locator('#resizeSymbol').click()
         expect(page.locator('#resizeSymbolTop')).to_have_attribute('aria-pressed','true')
         if settings.is_visible():expect(settings).to_have_attribute('aria-expanded','false')
@@ -82,11 +108,16 @@ with http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Handler
         page.locator('#resizeSymbolTop').evaluate('e=>e.click()')
         expect(page.locator('.sizeHandle')).to_have_count(0)
         a=page.evaluate('photoLab.pack()')
+        line=page.evaluate('photoLab.leader()')
+        assert line and a['leader']==line,(line,a)
+        assert abs(line[0])<1e-9 or abs(line[1])<1e-9 or abs(line[0]-after[2])<1e-9 or abs(line[1]-after[3])<1e-9,line
+        assert abs(line[2]+after[0]-after[4])<1e-9 and abs(line[3]+after[1]-after[5])<1e-9,line
         assert a['wh']==after[2:4] and a['crop']=='xMidYMid slice' and a['guides']==0 and a['png']>2000,a
         expect(page.locator('#projectAutoStatus')).to_contain_text('自動保存済み')
         enter();page.locator('#homeContinue').click()
         expect(art).to_be_visible()
         assert center()==after,center()
+        assert page.evaluate('photoLab.leader()')==line
         assert not errors,errors
         page.close()
         print(f'PASS {width}px {kind}: loaded photo enlarges and shrinks; ratio, opposite corner, arrow tip, save/reopen and Excel preserved')
