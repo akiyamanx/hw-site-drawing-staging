@@ -50,6 +50,7 @@ function installHWHearing({read,write,readPrevious,writePrevious,project,survey}
   if(type==='date'||type==='time')i.type=type;
   if(type==='integer'||type==='number')i.inputMode=type==='integer'?'numeric':'decimal';
   else if(type==='water'||type==='count')i.inputMode='text';
+  else if(type==='wellDepth'||type==='wellYears'){i.inputMode='text';i.placeholder='数値 または 不明';}
   if(label)l.append(node('span',label,'hearing-field-caption'));i.value=v;i.setAttribute('aria-label',label||ref);i.maxLength=type==='memo'?300:100;i.addEventListener('input',()=>{if(l.dataset.locked!=='yes')update(ref,i.value)});l.append(i);protect(i,l,ref,label);return l;
  }
  function checkbox(ref,label,exclusive=[]){

@@ -15,3 +15,10 @@ test('survey transfers only applicable fields and exact matching tab, not workin
  assert.deepEqual(r,{T7:'2026-12-22',T6:'架空様',Q12:'12',V12:'10',Q11:'0',S11:'1',U11:'0',W11:'0'});
  assert.equal(H.matchingTab('架空株式会社 北店',[{name:'南店'},{name:'北店'}]),'北店');
 });
+test('allow the exact unknown mark only on well inputs, retaining numeric Excel values',()=>{
+ for(const k of ['Q12','V12']) assert.deepEqual(H.normalized('不明',H.types[k]),{value:'不明',kind:'text'});
+ assert.deepEqual(H.normalized('１２.５',H.types.Q12),{value:'12.5',kind:'number'});
+ assert.deepEqual(H.normalized('６',H.types.V12),{value:'6',kind:'number'});
+ assert.throws(()=>H.normalized('6.5',H.types.V12));
+ assert.throws(()=>H.normalized('不明',H.types.O10));
+});

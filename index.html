@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>COCOMI現調図 v2.02</title>
+<title>COCOMI現調図 v2.03</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0a9396">
 <meta name="mobile-web-app-capable" content="yes">
@@ -539,11 +539,11 @@ const AppProfile = (() => {
     if (!staging || typeof document === "undefined") return;
     const title = document.title || "";
     if (title && title.indexOf("（お試し）") === -1) {
-      document.title = title.replace("COCOMI現調図", "COCOMI現調図（お試し）").replace(/\bv2\.02\b/, "v2.02-stg");
+      document.title = title.replace("COCOMI現調図", "COCOMI現調図（お試し）").replace(/\bv2\.03\b/, "v2.03-stg");
     }
     const h1 = document.querySelector(".brandBlock h1");
     if (h1 && h1.textContent.indexOf("（お試し）") === -1) {
-      h1.textContent = h1.textContent.replace("COCOMI現調図", "COCOMI現調図（お試し）").replace(/\bv2\.02\b/, "v2.02-stg");
+      h1.textContent = h1.textContent.replace("COCOMI現調図", "COCOMI現調図（お試し）").replace(/\bv2\.03\b/, "v2.03-stg");
     }
     const app = document.querySelector("#homeGate .mg-app");
     if (app && app.textContent.indexOf("（お試し）") === -1) {
@@ -611,7 +611,7 @@ const AppProfile = (() => {
 
 <div class="card topBar">
   <div class="brandBlock">
-    <h1>COCOMI現調図 v2.02</h1>
+    <h1>COCOMI現調図 v2.03</h1>
     <p id="projectAutoStatus" class="small" style="margin:0" role="status">編集するとこの端末に自動保存します</p>
     <div class="note">Sペン/1本指＝作図・編集 ／ 2本指＝拡大縮小・図面移動 ／ 倍率表示をタップ＝倍率選択</div>
     <button type="button" class="home-back-btn" id="homeBackBtn">← ホーム</button>
@@ -1549,7 +1549,7 @@ const HWExcel=(()=>{
  return{open,read,patch,crc32,replaceScales,imageAnchor,exportDrawing};
 })();
 </script>
-<script src="hw-survey.js?v=1.89"></script>
+<script src="hw-survey.js?v=2.03"></script>
 <script src="hw-guide.js?v=1.89"></script>
 <script src="hw-mail-transport.js?v=1.89"></script>
 <script src="hw-mail-source.js?v=1.89"></script>
@@ -1557,8 +1557,8 @@ const HWExcel=(()=>{
 <script src="hw-request-reader.js?v=1.89"></script>
 <script src="hw-source-read.js?v=1.89"></script>
 <script src="hw-sheet-preview.js?v=1.89"></script>
-<script src="hw-hearing.js?v=1.89"></script>
-<script src="hw-hearing-ui.js?v=1.89"></script>
+<script src="hw-hearing.js?v=2.03"></script>
+<script src="hw-hearing-ui.js?v=2.03"></script>
 <script src="hw-guide-ui.js?v=1.89"></script>
 <script src="hw-drive-sync.js?v=1.89"></script>
 <script>

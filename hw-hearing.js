@@ -4,7 +4,7 @@
 const HWHearing=(()=>{
  const revision='Rev.20260420',ns='http://schemas.openxmlformats.org/spreadsheetml/2006/main';
  const workbookPath='xl/workbook.xml';
- const types={F6:'text',F7:'text',T6:'text',T7:'date',O10:'integer',Q11:'bool',S11:'bool',U11:'bool',W11:'bool',Q12:'number',V12:'number',Q13:'bool',Q14:'bool',Q15:'bool',V13:'bool',V14:'bool',P20:'time',U20:'time',O36:'memo'};
+ const types={F6:'text',F7:'text',T6:'text',T7:'date',O10:'integer',Q11:'bool',S11:'bool',U11:'bool',W11:'bool',Q12:'wellDepth',V12:'wellYears',Q13:'bool',Q14:'bool',Q15:'bool',V13:'bool',V14:'bool',P20:'time',U20:'time',O36:'memo'};
  const categories=['洗車機A','洗車機B','手洗い','高圧洗浄機','洗濯機'];
  const dayCols=['O','Q','S','U','W'],morningCols=['D','F','H','J','L'];
  for(const c of dayCols)for(const r of [17,18,19])types[c+r]=r===17?'water':'count';
@@ -32,6 +32,10 @@ const HWHearing=(()=>{
   if(type==='bool'){if(s!=='1'&&s!=='0')throw Error('チェック欄が不正です。');return {value:s,kind:'bool'};}
   if(type==='date'){const d=new Date(s+'T00:00:00Z');if(!/^20\d{2}-\d{2}-\d{2}$/.test(s)||!Number.isFinite(+d)||d.toISOString().slice(0,10)!==s)throw Error('日付を確認してください。');return{value:String((d-Date.UTC(1899,11,30))/86400000),kind:'number'};}
   if(type==='time'){const m=/^([01]\d|2[0-3]):([0-5]\d)$/.exec(s);if(!m)throw Error('時刻を確認してください。');return{value:String((+m[1]*60+ +m[2])/1440),kind:'number'};}
+  if(type==='wellDepth'||type==='wellYears'){
+   if(s==='不明')return{value:s,kind:'text'};
+   return normalized(s,type==='wellYears'?'integer':'number');
+  }
   if(['integer','number','water','count'].includes(type)){
    if(['water','count'].includes(type)&&['ー','－','-','不明'].includes(s))return{value:s,kind:'text'};
    const n=s.normalize('NFKC');if(!/^\d+(?:\.\d+)?$/.test(n)||!Number.isFinite(+n)||+n>999999||['integer','count'].includes(type)&&!Number.isInteger(+n))throw Error('数値、または対象外・不明を原本に従って入力してください。');

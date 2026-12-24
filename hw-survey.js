@@ -7,7 +7,7 @@ const HWSurvey=(()=>{
  ['E8','調査日','date'],['E9','調査担当'],['E10','業種'],['E11','会社名'],['L8','立ち合い'],['L9','ご担当者'],['L10','設置希望曜日'],['L11','TEL'],['L13','設置先住所'],['L14','作業開始可能時刻','time'],['O14','作業終了時刻','time'],['L15','営業日作業'],
  ['E13','機種・本体'],['H13','本体台数','integer'],['E14','機種・タンク'],['H14','タンク台数','integer'],['E15','機種・ポンプ'],['H15','ポンプ台数','integer']]],
  ['原水・配管',[
- ['E19','原水'],['F20','井戸の深さ（m）','number'],['H20','井戸の年数','integer'],['F21','ポンプメーカー'],['H21','ポンプ形式'],['E22','水道元確認'],['E23','凍結対策'],['H23','凍結対策・数量','number'],['G25','減圧弁'],['G26','流量センサー'],['G27','配電盤確認'],['G28','分電盤確認'],
+ ['E19','原水'],['F20','井戸の深さ（m）','wellDepth'],['H20','井戸の年数（年）','wellYears'],['F21','ポンプメーカー'],['H21','ポンプ形式'],['E22','水道元確認'],['E23','凍結対策'],['H23','凍結対策・数量','number'],['G25','減圧弁'],['G26','流量センサー'],['G27','配電盤確認'],['G28','分電盤確認'],
  ['N19','解放時（L/分）','number'],['N20','0.1 MPa（L/分）','number'],['N21','0.2 MPa（L/分）','number'],['N22','0.3 MPa（L/分）','number'],['N23','0.4 MPa（L/分）','number'],['N25','原水TDS（µS）','number'],['N26','静水圧（MPa）','number'],['N27','分岐取出口（A）','integer'],['N28','接続取出口（A）','integer']]],
  ['設置先・工事内容',[
  ['G32','設置場所'],['G33','物置'],['G34','設置地面'],['G35','傾斜'],['G36','土間工事'],['H36','土間工事・数量','number'],['N32','穴あけ工事'],['O32','穴あけ工事・数量','integer'],['N33','オイルヒーター'],['N34','機器カバー'],['N35','通信状況']]],
@@ -51,6 +51,7 @@ const HWSurvey=(()=>{
     }else i.dataset.previous=i.value;
    });
   }else{if(type==='date'||type==='time')i.type=type;if(type==='number'||type==='integer')i.inputMode=type==='integer'?'numeric':'decimal';}
+  if(type==='wellDepth'||type==='wellYears'){i.inputMode='text';i.placeholder='数値 または 不明';}
   setControlValue(i,value);return i;
  }
  const list=fields.flatMap(g=>g[1]);
@@ -110,9 +111,11 @@ const HWSurvey=(()=>{
  function normalized(v,type,label){
   const s=String(v??'').trim();
   if(!s)return null;
-  if(type==='number'||type==='integer'){
-   const n=s.normalize('NFKC');
-   if(!/^\d+(?:\.\d+)?$/.test(n)||!Number.isFinite(+n)||Number(n)>9999999||type==='integer'&&!Number.isInteger(+n))throw Error(label+'は '+(type==='integer'?'整数':'数値')+' で入力してください。');
+  const isWell=type==='wellDepth'||type==='wellYears';
+  if(isWell&&s==='不明')return s;
+  if(isWell||type==='number'||type==='integer'){
+   const integer=type==='integer'||type==='wellYears',n=s.normalize('NFKC');
+   if(!/^\d+(?:\.\d+)?$/.test(n)||!Number.isFinite(+n)||Number(n)>9999999||integer&&!Number.isInteger(+n))throw Error(label+'は '+(integer?'整数':'数値')+(isWell?' または「不明」':'')+' で入力してください。');
    return +n;
   }
   if(type==='date'){
