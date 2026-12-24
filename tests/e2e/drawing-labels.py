@@ -1,5 +1,5 @@
 """Touch, geometry, export and persistence tests for independent drawing labels."""
-import functools, http.server, os, threading
+import functools, http.server, os, threading, time
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
@@ -25,6 +25,20 @@ window.labelLab={
     screen(x,y){const p=new DOMPoint(x,y).matrixTransform(cv.getScreenCTM());return [p.x,p.y]},
     center(){const o=objects[0],p=groupCenter(o,'obj',measuredGroup(o,'obj'));return [p.x,p.y]},
     autosaved:async()=> (await dbGet('autosave:current'))?.data?.drawing?.objects?.[0]?.labelTurn,
+    hiddenAutosaved:async()=>{
+      const o=(await dbGet('autosave:current'))?.data?.drawing?.objects?.[0];
+      return o?.labelNameVisible===false && o?.labelDims===false;
+    },
+    chooseStructure(type){
+      const w={id:801,x1:5,y1:5,x2:9,y2:5,wallType:'コンクリ',showLen:true,lenGap:.55,lenNx:0,lenNy:0};
+      const b={id:802,kind:'building',name:'試験建物',x:3,y:4,w:8,h:7,pos:'center',gap:0,fx:0,fy:0};
+      const d={id:803,bid:b.id,type:'auto',side:'top',pos:2,width:1,height:2,mount:'inside',showName:true,showDim:true,nameGap:.5,dimGap:.65,nameNx:0,nameNy:0,dimNx:0,dimNy:0};
+      objects=type==='door'?[b]:[];walls=type==='wall'?[w]:[];doors=type==='door'?[d]:[];
+      selected=type==='wall'?w.id:d.id;selectedType=type;render();initHistory();
+    },
+    structureText(){
+      return [...draw.querySelectorAll(selectedType==='wall'?'.wallHit text':'.doorHit text')].map(x=>x.textContent);
+    },
     exportTest:async()=>{
       const old=JSON.stringify(state()), root=buildExcelSvg();
       const group=root.querySelector('.drawingLabelGroup');
@@ -104,7 +118,7 @@ with http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(Handler,d
     assert all(abs(a-b)<.10 for a,b in zip(pos,moved))
     exported=page.evaluate('labelLab.exportTest()')
     assert exported['png']>2000 and exported['editDecorations']==0 and exported['stateSame'] and exported['text']==upright['text'],exported
-    page.get_by_role('checkbox',name='寸法も表示').uncheck()
+    page.get_by_role('checkbox',name='寸法を表示').uncheck()
     assert page.evaluate('labelLab.info().text')==['洗車機']
     page.locator('#undo').click()
     assert len(page.evaluate('labelLab.info().text'))==2
@@ -134,5 +148,52 @@ with http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(Handler,d
     phone=page.evaluate('labelLab.info()')
     assert all(abs(a-b)<.10 for a,b in zip(page.evaluate('labelLab.center()'),[14,12])) and phone['group'].endswith('rotate(90)'),phone
     print('PASS: 390px phone settings close for touch placement')
+    page.locator('#mobileSettings').tap()
+    name=page.get_by_role('checkbox',name='名前を表示',exact=True)
+    dims=page.get_by_role('checkbox',name='寸法を表示',exact=True)
+    assert name.is_checked() and dims.is_checked()
+    before=page.evaluate('labelLab.info()')
+    name.uncheck()
+    assert len(page.evaluate('labelLab.info().text'))==1 and ' mm' in page.evaluate('labelLab.info().text[0]')
+    dims.uncheck()
+    assert page.evaluate('labelLab.info().group') is None
+    assert page.evaluate('labelLab.info().body')==before['body']
+    assert page.get_by_role('button',name='文字を移動',exact=True).is_disabled()
+    assert not name.is_checked() and not dims.is_checked()
+    name.check()
+    assert page.evaluate('labelLab.info().text')==['洗車機']
+    assert page.evaluate('labelLab.exportTest().then(x=>x.text)')==['洗車機']
+    dims.check()
+    assert page.evaluate('labelLab.info().group')==before['group']
+    assert page.evaluate('labelLab.info().text')==before['text']
+    dims.uncheck()
+    name.uncheck()
+    for attempt in range(50):
+        if page.evaluate("labelLab.hiddenAutosaved()"):
+            break
+        time.sleep(.1)
+    else:
+        raise AssertionError('visibility was not autosaved')
+    page.reload()
+    try: page.locator('#op-skip').click(timeout=1800)
+    except Exception: pass
+    page.locator('#homeContinue').click()
+    assert page.evaluate('labelLab.info().group') is None
+    assert page.evaluate('labelLab.info().body')==before['body']
+    print('PASS: mobile independent name and dimensions, both hidden, export, position restored, reopen')
+
+    page.set_viewport_size({'width':1024,'height':800})
+    for item in ['wall','door']:
+        page.evaluate('type=>labelLab.chooseStructure(type)',item)
+        assert len(page.evaluate('labelLab.structureText()'))==2
+        name.uncheck()
+        assert len(page.evaluate('labelLab.structureText()'))==1
+        dims.uncheck()
+        assert page.evaluate('labelLab.structureText()')==[]
+        name.check()
+        assert len(page.evaluate('labelLab.structureText()'))==1
+        dims.check()
+        assert len(page.evaluate('labelLab.structureText()'))==2
+    print('PASS: wall and door retain independent legacy label controls')
     assert not problems,problems
     browser.close()

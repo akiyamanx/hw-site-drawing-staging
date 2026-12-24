@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>COCOMI現調図 v1.94</title>
+<title>COCOMI現調図 v1.95</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0a9396">
 <meta name="mobile-web-app-capable" content="yes">
@@ -200,6 +200,7 @@ body{overscroll-behavior:none}
 .drawingLabelSettings{margin:8px 0;padding:9px;border:1px solid #d5e4ed;border-radius:9px;background:#f6fafc}
 .drawingLabelSettings .posrow{display:flex;flex-wrap:wrap;gap:5px;margin:6px 0}
 .drawingLabelSettings button{flex:1;min-height:42px;white-space:nowrap}
+.drawingLabelSettings .inlineCheck{box-sizing:border-box;min-height:42px;flex:1;white-space:nowrap}
 #labelBox.labelGroupWp > :not(#wpLabelBox){display:none}
 .drawingLabelGroup{cursor:grab}
 .drawingLabelGroup[data-locked="1"]{cursor:default}
@@ -530,11 +531,11 @@ const AppProfile = (() => {
     if (!staging || typeof document === "undefined") return;
     const title = document.title || "";
     if (title && title.indexOf("（お試し）") === -1) {
-      document.title = title.replace("COCOMI現調図", "COCOMI現調図（お試し）").replace(/\bv1\.94\b/, "v1.94-stg");
+      document.title = title.replace("COCOMI現調図", "COCOMI現調図（お試し）").replace(/\bv1\.95\b/, "v1.95-stg");
     }
     const h1 = document.querySelector(".brandBlock h1");
     if (h1 && h1.textContent.indexOf("（お試し）") === -1) {
-      h1.textContent = h1.textContent.replace("COCOMI現調図", "COCOMI現調図（お試し）").replace(/\bv1\.94\b/, "v1.94-stg");
+      h1.textContent = h1.textContent.replace("COCOMI現調図", "COCOMI現調図（お試し）").replace(/\bv1\.95\b/, "v1.95-stg");
     }
     const app = document.querySelector("#homeGate .mg-app");
     if (app && app.textContent.indexOf("（お試し）") === -1) {
@@ -602,7 +603,7 @@ const AppProfile = (() => {
 
 <div class="card topBar">
   <div class="brandBlock">
-    <h1>COCOMI現調図 v1.94</h1>
+    <h1>COCOMI現調図 v1.95</h1>
     <p id="projectAutoStatus" class="small" style="margin:0" role="status">編集するとこの端末に自動保存します</p>
     <div class="note">Sペン/1本指＝作図・編集 ／ 2本指＝拡大縮小・図面移動 ／ 倍率表示をタップ＝倍率選択</div>
     <button type="button" class="home-back-btn" id="homeBackBtn">← ホーム</button>
@@ -821,7 +822,11 @@ const AppProfile = (() => {
     </div>
     <div id="none" class="note">図形を選択してください。</div>
     <section id="drawingLabelSettings" class="drawingLabelSettings hidden" aria-label="図面の文字">
-      <div class="sectionTitle" style="margin:0">名前・寸法の向きと位置</div>
+      <div class="sectionTitle" style="margin:0">名前・寸法の表示と位置</div>
+      <div class="posrow" role="group" aria-label="表示する文字">
+        <label id="drawingLabelNameRow" class="inlineCheck"><input id="drawingLabelName" type="checkbox"> <span id="drawingLabelNameText">名前を表示</span></label>
+        <label id="drawingLabelDimRow" class="inlineCheck"><input id="drawingLabelDims" type="checkbox"> 寸法を表示</label>
+      </div>
       <div class="posrow">
         <button type="button" data-label-turn="0" aria-pressed="false">横向き</button>
         <button type="button" data-label-turn="90" aria-pressed="false">縦向き</button>
@@ -830,7 +835,6 @@ const AppProfile = (() => {
         <button type="button" id="drawingLabelPlace" aria-pressed="false">文字を移動</button>
         <button type="button" id="drawingLabelReset">標準に戻す</button>
       </div>
-      <label id="drawingLabelDimRow" class="inlineCheck"><input id="drawingLabelDims" type="checkbox"> 寸法も表示</label>
       <div id="drawingLabelHelp" class="small">移動先をタップ。移動した文字は指やSペンでまとめて動かせます。</div>
     </section>
 
@@ -980,7 +984,7 @@ const AppProfile = (() => {
       <label>開口幅 W(mm)<input id="dw" type="number" step="50"></label>
       <label>高さ H(mm)<input id="dh" type="number" step="50"></label>
 
-      <label class="inlineCheck"><input id="showName" type="checkbox"> 名称を表示</label>
+      <label class="inlineCheck hidden"><input id="showName" type="checkbox"> 名称を表示</label>
       <div id="nameAdjust">
         <div class="valueLine"><strong>名称の位置</strong><span id="nameGapText"></span></div>
         <input aria-label="建具の名称までの距離" id="nameGap" type="range" min="-2500" max="2500" step="50">
@@ -989,7 +993,7 @@ const AppProfile = (() => {
       </div>
 
       <hr>
-      <label class="inlineCheck"><input id="dim" type="checkbox"> 寸法を表示</label>
+      <label class="inlineCheck hidden"><input id="dim" type="checkbox"> 寸法を表示</label>
       <div id="dimAdjust">
         <div class="valueLine"><strong>寸法の位置</strong><span id="dimGapText"></span></div>
         <input aria-label="建具の寸法までの距離" id="dimGap" type="range" min="-2500" max="2500" step="50">
@@ -1046,7 +1050,7 @@ const AppProfile = (() => {
       <div class="small" style="margin-top:5px">始点を基準に、現在の長さをできるだけ保ったまま揃えます。</div>
 
       <hr>
-      <label class="inlineCheck"><input id="showWallLen" type="checkbox"> 長さを図面に表示</label>
+      <label class="inlineCheck hidden"><input id="showWallLen" type="checkbox"> 長さを図面に表示</label>
       <div id="wallLenAdjust">
         <div class="valueLine"><strong>長さ文字の距離</strong><span id="wallLenGapText"></span></div>
         <input aria-label="壁から長さ表示までの距離" id="wallLenGap" type="range" min="-2000" max="2000" step="50">
@@ -2765,6 +2769,7 @@ function validateProjectPackage(pkg){
    for(const n of strings)if(n in item&&typeof item[n]!=='string')fail();
    if('labelTurn' in item&&item.labelTurn!==0&&item.labelTurn!==90)fail();
    if('labelDims' in item&&typeof item.labelDims!=='boolean')fail();
+   if('labelNameVisible' in item&&typeof item.labelNameVisible!=='boolean')fail();
    if(key==='objects'){
     item.name=item.name??'';
     if(item.name.length>10000)fail();
@@ -3207,7 +3212,7 @@ function appendMultilineText(parent,text,x,y,fontSize){
  parent.appendChild(tx);return tx;
 }
 function annotationCommentNode(o,g){
- if(!String(o.comment||'').trim())return;
+ if(!labelNameShown(o,'obj')||!String(o.comment||'').trim())return;
  const b=annotationCommentBase(o),fs=o.fontSize||.30,lines=String(o.comment).split(/\r?\n/),maxChars=Math.max(...lines.map(s=>[...s].length),1);
  const w=Math.max(.8,maxChars*fs*.62),h=Math.max(.38,lines.length*fs*1.25);
  const cg=mk('g',{'data-id':o.id,class:'bentComment annotationComment'});
@@ -3356,12 +3361,25 @@ function adjustableLineNode(o,body){
 const labelSettings=document.getElementById('drawingLabelSettings');
 const labelPlaceButton=document.getElementById('drawingLabelPlace');
 const labelResetButton=document.getElementById('drawingLabelReset');
+const labelNameInput=document.getElementById('drawingLabelName');
 const labelDimInput=document.getElementById('drawingLabelDims');
 const groupFont="Arial,'Noto Sans CJK JP','Noto Sans JP','Meiryo',sans-serif";
 const labelMeasure=document.createElement('canvas').getContext('2d');
 function hasGroupLabel(item){return item?.labelTurn===0||item?.labelTurn===90}
 function isLabelNote(item){return item.kind==='bentLeader'||item.kind==='leaderLine'}
 function canSetGroupSize(item,type){return type==='obj'&&item.kind!=='photo'&&!isLabelNote(item)}
+function labelNameShown(item,type,grouped=hasGroupLabel(item)){
+ if(type==='door')return !!item.showName;
+ return item.labelNameVisible??(type==='wall'||item.kind==='photo'||isLabelNote(item)||(grouped&&isWpOutlet(item))||item.showLabel!==false);
+}
+function labelDimShown(item,type,grouped=hasGroupLabel(item)){
+ if(type==='door')return !!item.showDim;
+ if(type==='wall')return !!item.showLen;
+ return canSetGroupSize(item,type)&&grouped&&item.labelDims!==false;
+}
+function canShowLabelName(item,type){
+ return type!=='obj'||isWpOutlet(item)||String((isLabelNote(item)?item.comment:item.name)||'').trim().length>0;
+}
 function groupAnchor(item,type){
  if(type==='wall')return{x:(item.x1+item.x2)/2,y:(item.y1+item.y2)/2};
  if(type==='door'){
@@ -3383,13 +3401,14 @@ function defaultGroupCenter(item,type){
  return{x,y};
 }
 function groupLines(item,type,plain=drawingOnlyNow()){
- if(type==='wall')return [{text:segmentWallDisplayName(item),size:.32},...(!plain&&item.showLen?[{text:fmtMm(wallLengthInfo(item).len*1000)+' mm',size:.34}]:[])];
- if(type==='door')return [...(item.showName?[{text:doorNames[item.type],size:.38}]:[]),...(!plain&&item.showDim?[{text:'W '+fmtMm(item.width*1000)+' × H '+fmtMm(item.height*1000)+' mm',size:.33}]:[])];
+ const name=labelNameShown(item,type,true),dims=!plain&&labelDimShown(item,type,true);
+ if(type==='wall')return [...(name?[{text:segmentWallDisplayName(item),size:.32}]:[]),...(dims?[{text:fmtMm(wallLengthInfo(item).len*1000)+' mm',size:.34}]:[])];
+ if(type==='door')return [...(name?[{text:doorNames[item.type],size:.38}]:[]),...(dims?[{text:'W '+fmtMm(item.width*1000)+' × H '+fmtMm(item.height*1000)+' mm',size:.33}]:[])];
  const fs=item.fontSize||.42;
- if(isLabelNote(item))return String(item.comment||'').split(/\r?\n/).filter(t=>t.trim()).map(text=>({text,size:fs}));
- const lines=isWpOutlet(item)?[{text:'WP',size:fs,gap:Math.max(0,Number(item.wpLineGap)||0)},{text:wpVoltageText(item),size:fs}]:
-  item.showLabel!==false&&item.name?[{text:item.name,size:fs}]:[];
- if(!plain&&item.labelDims!==false&&canSetGroupSize(item,type)){
+ if(isLabelNote(item))return name?String(item.comment||'').split(/\r?\n/).filter(t=>t.trim()).map(text=>({text,size:fs})):[];
+ const lines=!name?[]:isWpOutlet(item)?[{text:'WP',size:fs,gap:Math.max(0,Number(item.wpLineGap)||0)},{text:wpVoltageText(item),size:fs}]:
+  item.name?[{text:item.name,size:fs}]:[];
+ if(dims){
   const lineLength=isAdjustableLine(item)?(item.lineLength||Math.hypot(lineEndpoints(item).x2-lineEndpoints(item).x1,lineEndpoints(item).y2-lineEndpoints(item).y1)):item.kind==='grating'?item.w:0;
   const text=lineLength?fmtMm(lineLength*1000)+' mm':'W '+fmtMm(item.w*1000)+' × D '+fmtMm(item.h*1000)+' mm';
   lines.push({text,size:Math.min(fs,.36)});
@@ -3455,10 +3474,14 @@ function syncGroupSettings(){
  labelPlaceButton.disabled=disabled||!hasText;
  labelPlaceButton.setAttribute('aria-pressed',String(mode==='labelPlace'));
  labelPlaceButton.classList.toggle('active',mode==='labelPlace');
- labelResetButton.disabled=disabled||!hasGroupLabel(item);
- document.getElementById('drawingLabelDimRow').classList.toggle('hidden',!canSetGroupSize(item,type));
- labelDimInput.disabled=disabled;labelDimInput.checked=item.labelDims!==false;
- document.getElementById('drawingLabelHelp').textContent=!hasText?'表示したい名称やコメントを先に入力してください。':mode==='labelPlace'?'図面で文字を置きたい場所をタップ。':'「文字を移動」で移動先をタップ。移動した文字は指やSペンでまとめて動かせます。';
+ labelResetButton.disabled=disabled||(!hasGroupLabel(item)&&item.labelNameVisible===undefined);
+ const isNote=type==='obj'&&isLabelNote(item);
+ document.getElementById('drawingLabelNameText').textContent=isNote?'コメントを表示':'名前を表示';
+ labelNameInput.disabled=disabled||!canShowLabelName(item,type);
+ labelNameInput.checked=canShowLabelName(item,type)&&labelNameShown(item,type);
+ document.getElementById('drawingLabelDimRow').classList.toggle('hidden',type==='obj'&&!canSetGroupSize(item,type));
+ labelDimInput.disabled=disabled;labelDimInput.checked=labelDimShown(item,type);
+ document.getElementById('drawingLabelHelp').textContent=!hasText?'表示したい文字にチェックを入れてください。':mode==='labelPlace'?'図面で文字を置きたい場所をタップ。':'「文字を移動」で移動先をタップ。移動した文字は指やSペンでまとめて動かせます。';
 }
 function groupLabelEditable(item){return item&&!item.locked&&!isSketchAdjustMode()&&!cleanPreviewMode}
 function setLabelTurn(turn){
@@ -3471,14 +3494,34 @@ function setLabelTurn(turn){
  render();commitHistory();
 }
 labelSettings.querySelectorAll('[data-label-turn]').forEach(b=>b.onclick=()=>setLabelTurn(Number(b.dataset.labelTurn)));
-labelDimInput.onchange=()=>{
- const item=selectedEntity();if(!groupLabelEditable(item))return;
- if(!hasGroupLabel(item))item.labelTurn=0;
- item.labelDims=labelDimInput.checked;render();commitHistory();
-};
+function changeLabelVisibility(part,visible){
+ const item=selectedEntity(),type=selectedType;if(!groupLabelEditable(item))return;
+ // A door's default label centre depends on which field was visible first.
+ if(type==='door'&&hasGroupLabel(item)&&!Number.isFinite(item.labelDx)){
+  const box=measuredGroup(item,type),anchor=groupAnchor(item,type);
+  const center=box?groupCenter(item,type,box):defaultGroupCenter(item,type);
+  if(anchor&&center){item.labelDx=center.x-anchor.x;item.labelDy=center.y-anchor.y}
+ }
+ if(part==='name'){
+  if(type==='door')item.showName=visible;
+  else{
+   item.labelNameVisible=visible;
+   if(!visible&&!hasGroupLabel(item)&&canSetGroupSize(item,type))item.labelDims=false;
+  }
+ }else if(type==='wall')item.showLen=visible;
+ else if(type==='door')item.showDim=visible;
+ else{
+  if(!hasGroupLabel(item)&&visible)item.labelTurn=0;
+  item.labelDims=visible;
+ }
+ if(mode==='labelPlace'&&!groupLines(item,type,false).length)cancelMode(false);
+ render();commitHistory();
+}
+labelNameInput.onchange=()=>changeLabelVisibility('name',labelNameInput.checked);
+labelDimInput.onchange=()=>changeLabelVisibility('dim',labelDimInput.checked);
 labelResetButton.onclick=()=>{
- const item=selectedEntity();if(!groupLabelEditable(item)||!hasGroupLabel(item))return;
- delete item.labelTurn;delete item.labelDx;delete item.labelDy;delete item.labelDims;
+ const item=selectedEntity();if(!groupLabelEditable(item)||(!hasGroupLabel(item)&&item.labelNameVisible===undefined))return;
+ delete item.labelTurn;delete item.labelDx;delete item.labelDy;delete item.labelDims;delete item.labelNameVisible;
  if(mode==='labelPlace')cancelMode(false);
  render();commitHistory();status.textContent='名前と寸法を標準の表示に戻しました。';
 };
@@ -3563,9 +3606,9 @@ function objectNode(o){
   }));
  }
  if(o.kind==='leaderLine'&&!hasGroupLabel(o))annotationCommentNode(o,g);
- if(!hasGroupLabel(o)&&isWpOutlet(o)&&o.showLabel!==false){
+ if(!hasGroupLabel(o)&&isWpOutlet(o)&&labelNameShown(o,'obj')){
   g.appendChild(wpStackLabelNode(o));
- }else if(!hasGroupLabel(o)&&o.kind!=='photo'&&o.kind!=='bentLeader'&&o.showLabel!==false){
+ }else if(!hasGroupLabel(o)&&o.kind!=='photo'&&!isLabelNote(o)&&labelNameShown(o,'obj')&&o.name){
   const b=symbolLabelBase(o),lab=mk('g',{'data-id':o.id,class:'label'}),hitW=Math.max(.35,[...o.name].length*(o.fontSize||.42)+.25);
   let lx=b.x+o.fx,ly=b.y+o.fy;
   if(!o.fx&&!o.fy){
@@ -3596,7 +3639,7 @@ function objectNode(o){
   const sx=o.w/2,sy=o.h/2,tx=o.ax-o.x,ty=o.ay-o.y;
   g.appendChild(mk('line',{x1:sx,y1:sy,x2:tx,y2:ty,stroke:'#2f3338','stroke-width':.06,'marker-end':'url(#arrow)'}));
   if(o.id===selected&&selectedType==='obj'&&!o.locked){const h=mk('circle',{cx:tx,cy:ty,r:.22,fill:'#2f76d2',class:'arrowHandle','data-id':o.id});h.addEventListener('pointerdown',startArrow);g.appendChild(h)}
-  const pt=mk('text',{x:o.w/2,y:o.h+.42,'font-size':.42,'text-anchor':'middle',fill:'#202327'});pt.textContent=o.name;if(!hasGroupLabel(o))g.appendChild(pt)
+  const pt=mk('text',{x:o.w/2,y:o.h+.42,'font-size':.42,'text-anchor':'middle',fill:'#202327'});pt.textContent=o.name;if(!hasGroupLabel(o)&&labelNameShown(o,'obj'))g.appendChild(pt)
  }
  if(o.id===selected&&selectedType==='obj'&&sizeArmedId===o.id&&!o.locked&&!cleanPreviewMode&&isTransformableSymbol(o))g.appendChild(sizeHandlesNode(o));
  applyPointerPolicy(g,o);
@@ -3683,7 +3726,7 @@ function wallNode(w){
    c.addEventListener('pointerdown',startWallHandle);g.appendChild(c)
   })
  }
- if(!hasGroupLabel(w)){addWallMaterialText(g,w);addWallLengthText(g,w);}
+ if(!hasGroupLabel(w)){if(labelNameShown(w,'wall'))addWallMaterialText(g,w);addWallLengthText(g,w);}
  g.addEventListener('pointerdown',startWallMove);
  applyPointerPolicy(g,w);
  return g
