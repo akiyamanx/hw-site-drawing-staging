@@ -15,7 +15,9 @@ with http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(Handler,d
     def inject(route):
         code="""window.edgeTouch = {
           setup(cat,key){const o=makeCatalogObject(cat,key,9,9);objects=[o];doors=[];walls=[];selected=o.id;selectedType='obj';
-            setDrawingOnly(false);render();const g=cv.getScreenCTM(),b=positionBox(o);
+            setDrawingOnly(false);render();
+          },
+          pointers(){const o=objects[0],g=cv.getScreenCTM(),b=positionBox(o);
             return [[o.x+b.dx+b.W/2,o.y+b.dy+b.H/2],[-.5,-.5]].map(([x,y])=>{const p=new DOMPoint(x,y).matrixTransform(g);return [p.x,p.y];});
           },
           result(){const o=objects[0],b=positionBox(o);return [o.x+b.dx,o.y+b.dy,o.w,o.h];}
@@ -60,7 +62,9 @@ with http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(Handler,d
     page.locator('#homeNew').click()
     cdp=page.context.new_cdp_session(page)
     for category,key in [('hw','kp'),('tank','tank1'),('pump','scala2'),('plumbing','water'),('electrical','wp100'),('structure','post')]:
-        a,b=page.evaluate('([cat,key])=>edgeTouch.setup(cat,key)',[category,key])
+        page.evaluate('([cat,key])=>edgeTouch.setup(cat,key)',[category,key])
+        page.evaluate('new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))')
+        a,b=page.evaluate('edgeTouch.pointers()')
         old=page.evaluate('edgeTouch.result()')
         for typ,p in [('touchStart',a),('touchMove',b),('touchEnd',None)]:
             cdp.send('Input.dispatchTouchEvent',dict(type=typ,touchPoints=[dict(x=p[0],y=p[1])] if p else []))
