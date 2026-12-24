@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>COCOMI現調図 v1.99</title>
+<title>COCOMI現調図 v2.00</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0a9396">
 <meta name="mobile-web-app-capable" content="yes">
@@ -539,11 +539,11 @@ const AppProfile = (() => {
     if (!staging || typeof document === "undefined") return;
     const title = document.title || "";
     if (title && title.indexOf("（お試し）") === -1) {
-      document.title = title.replace("COCOMI現調図", "COCOMI現調図（お試し）").replace(/\bv1\.99\b/, "v1.99-stg");
+      document.title = title.replace("COCOMI現調図", "COCOMI現調図（お試し）").replace(/\bv2\.00\b/, "v2.00-stg");
     }
     const h1 = document.querySelector(".brandBlock h1");
     if (h1 && h1.textContent.indexOf("（お試し）") === -1) {
-      h1.textContent = h1.textContent.replace("COCOMI現調図", "COCOMI現調図（お試し）").replace(/\bv1\.99\b/, "v1.99-stg");
+      h1.textContent = h1.textContent.replace("COCOMI現調図", "COCOMI現調図（お試し）").replace(/\bv2\.00\b/, "v2.00-stg");
     }
     const app = document.querySelector("#homeGate .mg-app");
     if (app && app.textContent.indexOf("（お試し）") === -1) {
@@ -611,7 +611,7 @@ const AppProfile = (() => {
 
 <div class="card topBar">
   <div class="brandBlock">
-    <h1>COCOMI現調図 v1.99</h1>
+    <h1>COCOMI現調図 v2.00</h1>
     <p id="projectAutoStatus" class="small" style="margin:0" role="status">編集するとこの端末に自動保存します</p>
     <div class="note">Sペン/1本指＝作図・編集 ／ 2本指＝拡大縮小・図面移動 ／ 倍率表示をタップ＝倍率選択</div>
     <button type="button" class="home-back-btn" id="homeBackBtn">← ホーム</button>
@@ -920,8 +920,9 @@ const AppProfile = (() => {
       <div id="symbolTransformBox" class="hidden">
         <label class="inlineCheck"><input id="keepAspect" type="checkbox" checked> 縦横比を固定（横幅・縦幅と角ハンドル）</label>
         <div id="pillarSizeHint" class="small hidden">柱は正方形のまま大きさが変わります。</div>
+        <div id="photoSizeHint" class="small hidden">角を引くと、写真の縦横比と矢印の先を保ったまま大きさを変えられます。</div>
         <div class="small" style="padding:7px 9px;background:#f6f7f9;border-radius:8px;margin:4px 0 6px">
-          ふだんは記号を指で動かせます。大きさを変えるときだけ、下のボタンを押してオレンジの角を動かします。
+          下のボタンを押して、オレンジの角を動かします。終わったら同じボタンで通常の移動操作に戻れます。
         </div>
         <button type="button" id="resizeSymbol" aria-pressed="false">↔ 大きさを変える</button>
         <div id="symbolRotationFields">
@@ -1888,7 +1889,7 @@ function isTransformableSymbol(o){
  return !!o&&!['photo','building','post','grating','bentLeader'].includes(o.kind)&&!isAdjustableLine(o);
 }
 // Pillars retain their original square geometry and do not gain rotation.
-function canResizeSymbol(o){return o?.kind==='post'||isTransformableSymbol(o)}
+function canResizeSymbol(o){return ['post','photo'].includes(o?.kind)||isTransformableSymbol(o)}
 function symbolRot(o){
  if(!isTransformableSymbol(o))return 0;
  const r=Number(o.rot);return Number.isFinite(r)?normalizeAngleDeg(r):0;
@@ -4068,13 +4069,14 @@ function sync(){
   O.x.value=(o.x+(inkBox?.dx||0)).toFixed(1);O.y.value=(o.y+(inkBox?.dy||0)).toFixed(1);
   O.w.value=o.w.toFixed(1);O.h.value=o.h.toFixed(1);
   const isSym=isTransformableSymbol(o);
-  const isPillar=o.kind==='post';
+  const isPillar=o.kind==='post',isPhoto=o.kind==='photo';
   O.symbolTransformBox.classList.toggle('hidden',!canResizeSymbol(o));
-  O.keepAspect.closest('label').classList.toggle('hidden',isPillar);
+  O.keepAspect.closest('label').classList.toggle('hidden',isPillar||isPhoto);
   document.getElementById('symbolRotationFields').classList.toggle('hidden',!isSym);
   document.getElementById('pillarSizeHint').classList.toggle('hidden',!isPillar);
-  O.w.step=O.h.step=(isSym||isPillar)?'.01':'.1';
-  if(isSym||isPillar){O.w.value=o.w.toFixed(2);O.h.value=o.h.toFixed(2);}
+  document.getElementById('photoSizeHint').classList.toggle('hidden',!isPhoto);
+  O.w.step=O.h.step=canResizeSymbol(o)?'.01':'.1';
+  if(canResizeSymbol(o)){O.w.value=o.w.toFixed(2);O.h.value=o.h.toFixed(2);}
   if(isSym)O.symRot.value=String(symbolRot(o));
   O.w.dataset.shown=O.w.value;O.h.dataset.shown=O.h.value;O.symRot.dataset.shown=O.symRot.value;O.x.dataset.shown=O.x.value;O.y.dataset.shown=O.y.value;
   O.labelBox.classList.toggle('hidden',o.kind==='photo'||o.kind==='building'||hasGroupLabel(o)&&!isWp);
@@ -4336,7 +4338,7 @@ for(const button of resizeButtons)button.addEventListener('click',()=>{
  const drawer=document.getElementById('mobileSettings');
  if(!finish&&button===resizeButtons[1]&&matchMedia('(max-width:760px)').matches&&drawer?.getAttribute('aria-expanded')==='true')drawer.click();
  render();
- status.textContent=finish?'記号を指で動かせます。':'オレンジの角をドラッグ。続けて調整できます。';
+ status.textContent=finish?(o.kind==='photo'?'写真を指で動かせます。':'記号を指で動かせます。'):'オレンジの角をドラッグ。続けて調整できます。';
 });
 function startSizeHandle(e,handle){
  if(isSketchAdjustMode()){e.preventDefault();e.stopPropagation();status.textContent='🔒 下敷き調整中のため図面本体は編集できません。';return;}
@@ -4349,7 +4351,7 @@ function startSizeHandle(e,handle){
  const grab=point(e),at=symbolLocalToWorld(o,local(corner).x,local(corner).y);
  selected=o.id;selectedType='obj';
  drag={type:'sizeHandle',id:o.id,pid:e.pointerId,corner,ax:a.x,ay:a.y,ox:at.x-grab.x,oy:at.y-grab.y,ow:o.w,oh:o.h,rot:symbolRot(o),
-  sx2:corner.includes('r')?1:-1,sy2:corner.includes('b')?1:-1,keep:document.getElementById('keepAspect')?.checked!==false,
+  sx2:corner.includes('r')?1:-1,sy2:corner.includes('b')?1:-1,keep:o.kind==='photo'||O.keepAspect.checked,
   cx:e.clientX,cy:e.clientY,started:false,dirty:false};
  capture(e);render();
  status.textContent='↔ サイズ調整モード：オレンジの角をそのままスライドすると大きさが変わります。';
@@ -4603,7 +4605,13 @@ cv.addEventListener('pointermove',e=>{
    w=h=clamp((drag.sx2*lx+drag.sy2*ly)/2,.20,Math.max(.20,Math.min(roomX,roomY)));
   }else if(drag.keep){
    let k=(drag.sx2*lx*drag.ow+drag.sy2*ly*drag.oh)/(drag.ow*drag.ow+drag.oh*drag.oh);
-   k=clamp(k,.1/Math.min(drag.ow,drag.oh),extent/Math.max(drag.ow,drag.oh));
+   const min=.1/Math.min(drag.ow,drag.oh);
+   let max=extent/Math.max(drag.ow,drag.oh);
+   if(o.kind==='photo'){
+    const roomX=drag.sx2>0?extent-drag.ax:drag.ax,roomY=drag.sy2>0?extent-drag.ay:drag.ay;
+    max=Math.min(max,roomX/drag.ow,roomY/drag.oh);
+   }
+   k=clamp(k,min,Math.max(min,max));
    w=drag.ow*k;h=drag.oh*k;
   }else{
    w=clamp(drag.sx2*lx,.1,extent);h=clamp(drag.sy2*ly,.1,extent);
@@ -5078,6 +5086,9 @@ objForm.addEventListener('submit',e=>{
   O.w.value=o.w.toFixed(2);O.h.value=o.h.toFixed(2);
  }else if(o.kind==='bentLeader'){
   // 線形状は3つのドラッグ点で決める。X/Yだけ数値反映。
+ }else if(o.kind==='photo'){
+  if(O.w.value!==O.w.dataset.shown&&Number.isFinite(nw)&&nw>0)o.w=clamp(nw,.1,extent);
+  if(O.h.value!==O.h.dataset.shown&&Number.isFinite(nh)&&nh>0)o.h=clamp(nh,.1,extent);
  }else if(isTransformableSymbol(o)){
   // v1.64: 変更した欄だけを反映。縦横比固定ONなら、もう片方を同じ比率で追従させる。
   const wChanged=O.w.value!==O.w.dataset.shown&&Number.isFinite(nw)&&nw>0;

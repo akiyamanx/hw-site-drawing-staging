@@ -1,0 +1,92 @@
+"""Resize a photo by touch/pen without moving its arrow tip."""
+import io, re
+from PIL import Image
+import functools
+import http.server
+import os
+import threading
+from pathlib import Path
+from playwright.sync_api import sync_playwright, expect
+
+root = Path(__file__).resolve().parents[2]
+
+
+class Handler(http.server.SimpleHTTPRequestHandler):
+    def translate_path(self, path):
+        return super().translate_path(path.removeprefix('/hw-site-drawing-staging'))
+
+    def log_message(self, *args):
+        pass
+
+
+with http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Handler, directory=root)) as server, sync_playwright() as pw:
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    browser = pw.chromium.launch(executable_path=os.environ.get('CHROME', '/tmp/chromium'), args=['--no-sandbox'])
+
+    for width, kind in [(390,'touch'),(1000,'pen')]:
+        page=browser.new_page(viewport={'width':width,'height':950},has_touch=True,service_workers='block')
+        page.set_default_timeout(6000)
+        errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
+        page.route('https://**/*',lambda r:r.abort())
+        verify="""window.photoLab={
+          geometry:()=>{const o=objects.find(o=>o.kind==='photo');return [o.x,o.y,o.w,o.h,o.ax,o.ay]},
+          pack:async()=>{const svg=buildExcelSvg(),img=svg.querySelector('image[href^="data:image/jpeg"]');
+            return {wh:[img.getAttribute('width'),img.getAttribute('height')].map(Number),
+              crop:img.getAttribute('preserveAspectRatio'),
+              guides:svg.querySelectorAll('.arrowHandle,.sizeHandle').length,
+              png:(await excelPng(svg,extent)).byteLength};
+          }
+        };"""
+        html=(root/'index.html').read_text().replace('function buildExcelSvg(){',verify+'\nfunction buildExcelSvg(){',1)
+        page.route('**/hw-site-drawing-staging/',lambda r:r.fulfill(body=html,content_type='text/html; charset=utf-8'))
+        url=f'http://127.0.0.1:{server.server_port}/hw-site-drawing-staging/'
+        def enter():
+            page.goto(url)
+            try:page.locator('#op-skip').click(timeout=1800)
+            except Exception:pass
+        enter();page.locator('#homeNew').click()
+        page.locator('[data-add="photo"]').evaluate('(e)=>e.click()')
+        settings=page.locator('#mobileSettings')
+        if settings.is_visible() and settings.get_attribute('aria-expanded')=='false':
+            settings.click()
+        payload=io.BytesIO();Image.new('RGB',(96,66),(30,135,200)).save(payload,format='JPEG')
+        page.locator('#photoFile').set_input_files(dict(name='test-photo.jpg',mimeType='image/jpeg',buffer=payload.getvalue()))
+        art=page.locator('.body image')
+        expect(art).to_have_attribute('href',re.compile(r'^data:image/jpeg;base64,'))
+        expect(page.locator('#photoSizeHint')).to_be_visible()
+        expect(page.locator('#rotButtons')).not_to_be_visible()
+        expect(page.locator('#keepAspect')).not_to_be_visible()
+        center=lambda:page.evaluate('photoLab.geometry()')
+        initial=center()
+        assert initial[2:4]==[3.2,2.2],initial
+        page.locator('#resizeSymbol').click()
+        expect(page.locator('#resizeSymbolTop')).to_have_attribute('aria-pressed','true')
+        if settings.is_visible():expect(settings).to_have_attribute('aria-expanded','false')
+        cdp=page.context.new_cdp_session(page)
+        def drag(dx,dy):
+            r=page.locator('.sizeHandle.vis[data-corner="br"]').bounding_box()
+            x,y=r['x']+r['width']/2,r['y']+r['height']/2
+            if kind=='touch':
+                for typ,pts in [('touchStart',[dict(x=x,y=y)]),('touchMove',[dict(x=x+dx,y=y+dy)]),('touchEnd',[])]:
+                    cdp.send('Input.dispatchTouchEvent',dict(type=typ,touchPoints=pts))
+            else:
+                for typ,px,py,buttons in [('mousePressed',x,y,1),('mouseMoved',x+dx,y+dy,1),('mouseReleased',x+dx,y+dy,0)]:
+                    cdp.send('Input.dispatchMouseEvent',dict(type=typ,x=px,y=py,buttons=buttons,
+                      button='none' if typ=='mouseMoved' else 'left',clickCount=1,pointerType='pen'))
+        drag(18,14);bigger=center()
+        assert bigger[2]>initial[2] and bigger[3]>initial[3],bigger
+        drag(-8,-6);after=center()
+        assert initial[2]<after[2]<bigger[2],after
+        assert all(abs(a-b)<1e-9 for a,b in zip(after[:2],initial[:2])) and after[4:]==initial[4:],(initial,after)
+        assert abs(after[2]/after[3]-initial[2]/initial[3])<1e-6
+        page.locator('#resizeSymbolTop').evaluate('e=>e.click()')
+        expect(page.locator('.sizeHandle')).to_have_count(0)
+        a=page.evaluate('photoLab.pack()')
+        assert a['wh']==after[2:4] and a['crop']=='xMidYMid slice' and a['guides']==0 and a['png']>2000,a
+        expect(page.locator('#projectAutoStatus')).to_contain_text('自動保存済み')
+        enter();page.locator('#homeContinue').click()
+        expect(art).to_be_visible()
+        assert center()==after,center()
+        assert not errors,errors
+        page.close()
+        print(f'PASS {width}px {kind}: loaded photo enlarges and shrinks; ratio, opposite corner, arrow tip, save/reopen and Excel preserved')
