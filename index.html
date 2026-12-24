@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>COCOMI現調図 v2.01</title>
+<title>COCOMI現調図 v2.02</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0a9396">
 <meta name="mobile-web-app-capable" content="yes">
@@ -44,8 +44,8 @@ input[type=range]{padding:0}
 .small{font-size:12px;color:var(--muted)}
 .status{font-size:14px;line-height:1.5}
 .hidden{display:none!important}
-.body,.label,.arrowHandle,.doorHit,.wallHit,.wallHandle,.doorText,.wallLenText{cursor:grab}
-.body:active,.label:active,.arrowHandle:active,.doorHit:active,.wallHit:active,.wallHandle:active,.doorText:active,.wallLenText:active{cursor:grabbing}
+.body,.label,.arrowHandle,.photoAnchorHandle,.doorHit,.wallHit,.wallHandle,.doorText,.wallLenText{cursor:grab}
+.body:active,.label:active,.arrowHandle:active,.photoAnchorHandle:active,.doorHit:active,.wallHit:active,.wallHandle:active,.doorText:active,.wallLenText:active{cursor:grabbing}
 hr{border:0;border-top:1px solid var(--border);margin:10px 0}
 .modeBadge{display:inline-block;padding:3px 7px;border-radius:999px;background:var(--accentSoft);font-size:12px}
 .valueLine{display:flex;justify-content:space-between;gap:8px;font-size:13px;margin-bottom:2px}
@@ -539,11 +539,11 @@ const AppProfile = (() => {
     if (!staging || typeof document === "undefined") return;
     const title = document.title || "";
     if (title && title.indexOf("（お試し）") === -1) {
-      document.title = title.replace("COCOMI現調図", "COCOMI現調図（お試し）").replace(/\bv2\.01\b/, "v2.01-stg");
+      document.title = title.replace("COCOMI現調図", "COCOMI現調図（お試し）").replace(/\bv2\.02\b/, "v2.02-stg");
     }
     const h1 = document.querySelector(".brandBlock h1");
     if (h1 && h1.textContent.indexOf("（お試し）") === -1) {
-      h1.textContent = h1.textContent.replace("COCOMI現調図", "COCOMI現調図（お試し）").replace(/\bv2\.01\b/, "v2.01-stg");
+      h1.textContent = h1.textContent.replace("COCOMI現調図", "COCOMI現調図（お試し）").replace(/\bv2\.02\b/, "v2.02-stg");
     }
     const app = document.querySelector("#homeGate .mg-app");
     if (app && app.textContent.indexOf("（お試し）") === -1) {
@@ -611,7 +611,7 @@ const AppProfile = (() => {
 
 <div class="card topBar">
   <div class="brandBlock">
-    <h1>COCOMI現調図 v2.01</h1>
+    <h1>COCOMI現調図 v2.02</h1>
     <p id="projectAutoStatus" class="small" style="margin:0" role="status">編集するとこの端末に自動保存します</p>
     <div class="note">Sペン/1本指＝作図・編集 ／ 2本指＝拡大縮小・図面移動 ／ 倍率表示をタップ＝倍率選択</div>
     <button type="button" class="home-back-btn" id="homeBackBtn">← ホーム</button>
@@ -1016,7 +1016,8 @@ const AppProfile = (() => {
       <div id="photoBox" class="hidden">
         <hr><div class="sectionTitle">写真・矢印</div>
         <label>写真を選ぶ<input id="photoFile" type="file" accept="image/*"></label>
-        <div class="small">矢印先端の青い●を指／Sペンで動かせます。</div>
+        <div class="small">緑の■＝写真側の付け根（枠に沿って移動）／青の●＝矢印の先</div>
+        <button id="resetPhotoAnchor" type="button" style="width:100%;margin-top:7px">付け根を自動位置に戻す</button>
       </div>
 
       <hr><button type="submit" class="primary applyStateButton" data-base-label="数値を反映" style="width:100%">数値を反映</button>
@@ -2888,6 +2889,10 @@ function validateProjectPackage(pkg){
    for(const n of numeric)if(n in item&&!(n==='pos'&&typeof item[n]==='string')&& (!Number.isFinite(item[n])||Math.abs(item[n])>1000))fail();
    for(const n of strings)if(n in item&&typeof item[n]!=='string')fail();
    if('pipeBend' in item&&(!isPipe(item)||!Number.isFinite(item.pipeBend)||Math.abs(item.pipeBend)<.1||Math.abs(item.pipeBend)>100))fail();
+   if('photoAnchorSide' in item||'photoAnchorT' in item){
+    if(item.kind!=='photo'||!['top','bottom','left','right'].includes(item.photoAnchorSide)||
+     !Number.isFinite(item.photoAnchorT)||item.photoAnchorT<0||item.photoAnchorT>1)fail();
+   }
    if('freeSymbolAspect' in item&&typeof item.freeSymbolAspect!=='boolean')fail();
    if('labelTurn' in item&&item.labelTurn!==0&&item.labelTurn!==90)fail();
    for(const k of ['labelNameCustom','labelDimCustom'])if(k in item&&(typeof item[k]!=='string'||item[k].length>120||/[\r\n]/.test(item[k])))fail();
@@ -3775,6 +3780,27 @@ function moveGroupLabel(d,p){
  item.labelDx=dx;item.labelDy=dy;
 }
 
+// Only edges facing the tip can be joined by a straight line outside the photo.
+function photoFacingSides(o,tx,ty){
+ const sides=[];
+ if(tx<0)sides.push('left');
+ if(tx>o.w)sides.push('right');
+ if(ty<0)sides.push('top');
+ if(ty>o.h)sides.push('bottom');
+ return sides;
+}
+function photoEdgePoint(o,side,t){
+ if(side==='top'||side==='bottom')return{x:o.w*t,y:side==='top'?0:o.h};
+ return{x:side==='left'?0:o.w,y:o.h*t};
+}
+function photoLeaderStart(o,tx,ty){
+ const sx=o.w/2,sy=o.h/2,dx=tx-sx,dy=ty-sy;
+ const span=Math.max(Math.abs(dx)/sx,Math.abs(dy)/sy);
+ if(!(span>1+1e-9))return null;
+ if(Number.isFinite(o.photoAnchorT)&&photoFacingSides(o,tx,ty).includes(o.photoAnchorSide))
+  return photoEdgePoint(o,o.photoAnchorSide,clamp(o.photoAnchorT,0,1));
+ return{x:sx+dx/span,y:sy+dy/span};
+}
 function objectNode(o){
  const g=mk('g',{transform:`translate(${o.x} ${o.y})`}),body=mk('g',{'data-id':o.id,class:'body'});
  if(o.kind==='building')wallSegments(o,body);
@@ -3855,16 +3881,25 @@ function objectNode(o){
   const tx=mk('text',ta);tx.textContent=displayName;lab.appendChild(tx);
   lab.addEventListener('pointerdown',startLabel);g.appendChild(lab)
  }else if(o.kind==='photo'){
-  const sx=o.w/2,sy=o.h/2,tx=o.ax-o.x,ty=o.ay-o.y;
-  const dx=tx-sx,dy=ty-sy;
-  // Clip the visible leader at the first edge along the ray to its saved tip.
-  // A tip inside the photo still has an editor handle, but no line over the image.
-  const span=Math.max(Math.abs(dx)/sx,Math.abs(dy)/sy);
-  if(span>1+1e-9)g.appendChild(mk('line',{
-   x1:sx+dx/span,y1:sy+dy/span,x2:tx,y2:ty,
+  const tx=o.ax-o.x,ty=o.ay-o.y,from=photoLeaderStart(o,tx,ty);
+  if(from)g.appendChild(mk('line',{
+   x1:from.x,y1:from.y,x2:tx,y2:ty,
    stroke:'#2f3338','stroke-width':.06,'marker-end':'url(#arrow)','data-photo-leader':''
   }));
-  if(o.id===selected&&selectedType==='obj'&&!o.locked){const h=mk('circle',{cx:tx,cy:ty,r:.22,fill:'#2f76d2',class:'arrowHandle','data-id':o.id});h.addEventListener('pointerdown',startArrow);g.appendChild(h)}
+  if(o.id===selected&&selectedType==='obj'&&!o.locked&&!cleanPreviewMode&&!isSketchAdjustMode()){
+   if(from&&sizeArmedId!==o.id){
+    const scale=cv.getScreenCTM()?.a||20;
+    const tipGap=Math.hypot(tx-from.x,ty-from.y);
+    const size=7/scale,hit=Math.max(size,Math.min(18/scale,tipGap*.52));
+    const h=mk('g',{transform:`translate(${from.x} ${from.y})`,class:'photoAnchorHandle','data-id':o.id});
+    const hint=mk('title',{});hint.textContent='写真側の付け根を枠に沿って移動';h.appendChild(hint);
+    h.appendChild(mk('circle',{r:hit,fill:'transparent'}));
+    h.appendChild(mk('rect',{x:-size,y:-size,width:2*size,height:2*size,rx:size*.22,fill:'#087f5b',stroke:'#fff','stroke-width':1.6,'vector-effect':'non-scaling-stroke','pointer-events':'none'}));
+    h.addEventListener('pointerdown',startPhotoAnchor);g.appendChild(h);
+   }
+   const h=mk('circle',{cx:tx,cy:ty,r:.22,fill:'#2f76d2',class:'arrowHandle','data-id':o.id});
+   h.addEventListener('pointerdown',startArrow);g.appendChild(h);
+  }
   const pt=mk('text',{x:o.w/2,y:o.h+.42,'font-size':nameFont,'text-anchor':'middle',fill:'#202327'});pt.textContent=displayName;if(!hasGroupLabel(o)&&labelNameShown(o,'obj'))g.appendChild(pt)
  }
  if(o.id===selected&&selectedType==='obj'&&sizeArmedId===o.id&&!o.locked&&!cleanPreviewMode&&canResizeSymbol(o))g.appendChild(sizeHandlesNode(o));
@@ -4089,6 +4124,7 @@ function sync(){
   O.labelBox.classList.toggle('hidden',o.kind==='photo'||o.kind==='building'||hasGroupLabel(o)&&!isWp);
   O.labelBox.classList.toggle('labelGroupWp',hasGroupLabel(o)&&isWp);
   O.photoBox.classList.toggle('hidden',o.kind!=='photo');
+  document.getElementById('resetPhotoAnchor').disabled=!isPhoto||!o.photoAnchorSide||!groupLabelEditable(o);
   O.gratingBox.classList.toggle('hidden',!isGrating);
   O.lineBox.classList.toggle('hidden',!isLine);
   updatePipeControls(o);
@@ -4388,6 +4424,21 @@ function startLabel(e){
  if(o.locked){selectLockedOnly(o,'obj');return}
  selected=o.id;selectedType='obj';drag={type:'label',id:o.id,pid:e.pointerId,sx:p.x,sy:p.y,fx:o.fx,fy:o.fy,dirty:false};capture(e);sync()
 }
+function startPhotoAnchor(e){
+ e.preventDefault();e.stopPropagation();
+ const o=obj(Number(e.currentTarget.dataset.id));if(!groupLabelEditable(o)||o.kind!=='photo')return;
+ const from=photoLeaderStart(o,o.ax-o.x,o.ay-o.y);if(!from)return;
+ const p=point(e);
+ drag={type:'photoAnchor',id:o.id,pid:e.pointerId,dx:o.x+from.x-p.x,dy:o.y+from.y-p.y,cx:e.clientX,cy:e.clientY,dirty:false};
+ capture(e);
+ status.textContent='緑の四角を写真の枠に沿って動かします。青い矢印の先はそのままです。';
+}
+document.getElementById('resetPhotoAnchor').addEventListener('click',()=>{
+ const o=selectedType==='obj'?obj(selected):null;
+ if(o?.kind!=='photo'||!groupLabelEditable(o)||!o.photoAnchorSide)return;
+ delete o.photoAnchorSide;delete o.photoAnchorT;render();commitHistory();
+ status.textContent='写真の付け根を自動位置に戻しました。';
+});
 function startArrow(e){
  if(isSketchAdjustMode()){e.preventDefault();e.stopPropagation();status.textContent='🔒 下敷き調整中のため図面本体は編集できません。';return;}
  e.preventDefault();e.stopPropagation();const o=obj(Number(e.currentTarget.dataset.id));if(!o)return;
@@ -4631,6 +4682,17 @@ cv.addEventListener('pointermove',e=>{
  }else if(drag.type==='label'){
   const o=obj(drag.id),fx=clamp(drag.fx+p.x-drag.sx,-2,2),fy=clamp(drag.fy+p.y-drag.sy,-2,2);
   drag.dirty ||= Math.abs(fx-o.fx)>.001||Math.abs(fy-o.fy)>.001;o.fx=fx;o.fy=fy
+ }else if(drag.type==='photoAnchor'){
+  const o=obj(drag.id);
+  if(!o||(!drag.dirty&&Math.hypot(e.clientX-drag.cx,e.clientY-drag.cy)<3))return;
+  const x=p.x+drag.dx-o.x,y=p.y+drag.dy-o.y;
+  let best=null;
+  for(const side of photoFacingSides(o,o.ax-o.x,o.ay-o.y)){
+   const t=side==='top'||side==='bottom'?clamp(x/o.w,0,1):clamp(y/o.h,0,1);
+   const q=photoEdgePoint(o,side,t),d=Math.hypot(q.x-x,q.y-y);
+   if(!best||d<best.d)best={side,t,d};
+  }
+  if(best){o.photoAnchorSide=best.side;o.photoAnchorT=best.t;drag.dirty=true;}
  }else if(drag.type==='arrow'){
   const o=obj(drag.id),ax=clamp(drag.ax+p.x-drag.sx,0,extent),ay=clamp(drag.ay+p.y-drag.sy,0,extent);
   drag.dirty ||= Math.abs(ax-o.ax)>.001||Math.abs(ay-o.ay)>.001;o.ax=ax;o.ay=ay

@@ -30,6 +30,11 @@ with http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Handler
         page.route('https://**/*',lambda r:r.abort())
         verify="""window.photoLab={
           geometry:()=>{const o=objects.find(o=>o.kind==='photo');return [o.x,o.y,o.w,o.h,o.ax,o.ay]},
+          point:(x,y)=>{const p=new DOMPoint(x,y).matrixTransform(cv.getScreenCTM());return [p.x,p.y]},
+          aimTop:()=>{const o=objects.find(o=>o.kind==='photo');o.ax=o.x+o.w/2;o.ay=o.y-2;render();commitHistory();},
+          attachment:()=>{const o=objects.find(o=>o.kind==='photo');return [o.photoAnchorSide||null,o.photoAnchorT??null]},
+          packageValid:()=>!!validateProjectPackage(projectPackage('draft')),
+
           leader:root=>{
             const el=(root||draw).querySelector('[data-photo-leader]');
             return el?['x1','y1','x2','y2'].map(k=>Number(el.getAttribute(k))):null;
@@ -53,7 +58,7 @@ with http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Handler
           pack:async()=>{const svg=buildExcelSvg(),img=svg.querySelector('image[href^="data:image/jpeg"]');
             return {wh:[img.getAttribute('width'),img.getAttribute('height')].map(Number),
               crop:img.getAttribute('preserveAspectRatio'),
-              guides:svg.querySelectorAll('.arrowHandle,.sizeHandle').length,
+              guides:svg.querySelectorAll('.arrowHandle,.sizeHandle,.photoAnchorHandle').length,
               leader:photoLab.leader(svg),
               png:(await excelPng(svg,extent)).byteLength};
           }
@@ -118,6 +123,54 @@ with http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Handler
         expect(art).to_be_visible()
         assert center()==after,center()
         assert page.evaluate('photoLab.leader()')==line
+
+        art.click()
+        page.evaluate('photoLab.aimTop()')
+        can=page.locator('.photoAnchorHandle')
+        expect(can).to_be_visible()
+        a0=center()
+        x,y,w,h,ax,ay=a0
+        assert page.evaluate('photoLab.attachment()')==[None,None]
+        def world(x,y):
+            return page.evaluate('([x,y])=>photoLab.point(x,y)',[x,y])
+        cdp=page.context.new_cdp_session(page)
+        def move_world(start,end):
+            p1,p2=world(*start),world(*end)
+            if kind=='touch':
+                for typ,pts in [('touchStart',[dict(x=p1[0],y=p1[1])]),('touchMove',[dict(x=p2[0],y=p2[1])]),('touchEnd',[])]:
+                    cdp.send('Input.dispatchTouchEvent',dict(type=typ,touchPoints=pts))
+            else:
+                for typ,(px,py),buttons in [('mousePressed',p1,1),('mouseMoved',p2,1),('mouseReleased',p2,0)]:
+                    cdp.send('Input.dispatchMouseEvent',dict(type=typ,x=px,y=py,buttons=buttons,button='none' if typ=='mouseMoved' else 'left',clickCount=1,pointerType='pen'))
+        ratio=lambda:page.evaluate('photoLab.attachment()')[1]
+        move_world((x+w/2,y),(x+w*.86,y))
+        assert page.evaluate('photoLab.attachment()')[0]=='top' and abs(ratio()-.86)<.05,(page.evaluate('photoLab.attachment()'),center())
+        move_world((x+w*ratio(),y),(x+w*.20,y))
+        assert abs(ratio()-.20)<.05 and center()==a0,(ratio(),center(),a0)
+        original_ratio=ratio()
+        move_world((ax,ay),(ax+.9,ay+.2))
+        after_tip=center()
+        assert after_tip[4]>ax+.5 and ratio()==original_ratio,after_tip
+        page.locator('#resizeSymbolTop').click()
+        expect(can).to_have_count(0)
+        drag(18,14)
+        after_resize=center()
+        assert after_resize[2]>w and after_resize[4:]==after_tip[4:] and ratio()==original_ratio
+        page.locator('#resizeSymbolTop').click()
+        adjusted=page.evaluate('photoLab.leader()')
+        assert abs(adjusted[0]-after_resize[2]*original_ratio)<1e-9 and adjusted[1]==0,adjusted
+        assert page.evaluate('photoLab.pack()')['leader']==adjusted
+        assert page.evaluate('photoLab.pack()')['guides']==0
+        assert page.evaluate('photoLab.packageValid()')
+        expect(page.locator('#projectAutoStatus')).to_contain_text('自動保存済み')
+        enter();page.locator('#homeContinue').click()
+        assert page.evaluate('photoLab.leader()')==adjusted and ratio()==original_ratio
+        art.click()
+        if settings.is_visible() and settings.get_attribute('aria-expanded')=='false':settings.click()
+        page.locator('#resetPhotoAnchor').click()
+        assert page.evaluate('photoLab.attachment()')==[None,None]
+        assert page.evaluate('photoLab.leader()')!=adjusted
+        print(f'PASS {width}px {kind}: photo anchor moves both ways, tip independently, resize/export/reopen/reset')
         assert not errors,errors
         page.close()
         print(f'PASS {width}px {kind}: loaded photo enlarges and shrinks; ratio, opposite corner, arrow tip, save/reopen and Excel preserved')
