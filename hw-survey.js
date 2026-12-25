@@ -155,48 +155,13 @@ const HWSurvey=(()=>{
   if(edits.size)throw Error('原本のセルを安全に更新できません。');
   xml(result);return result;
  }
- function planPlacement(doc){
-  // Estimate the April form's cell geometry in screen pixels. Use a conservative
-  // 6px digit width to keep the square within the frame even in mobile viewers.
-  const format=el(doc,'sheetFormatPr')[0], cols=el(doc,'col'), rows=new Map(el(doc,'row').map(r=>[+a(r,'r'),r]));
-  const widths=Array.from({length:12},(_,i)=>{
-   const col=cols.find(c=>+a(c,'min')<=17+i&&+a(c,'max')>=17+i);
-   const width=Number(a(col,'width')||a(format,'defaultColWidth'));
-   if(a(col,'hidden')==='1'||!(width>0))throw Error('図面枠の列幅を確認してください。');
-   return width;
-  });
-  const heights=Array.from({length:41},(_,i)=>{
-   const row=rows.get(8+i), pt=Number(a(row,'ht')||a(format,'defaultRowHeight'));
-   if(a(row,'hidden')==='1'||!(pt>0))throw Error('図面枠の行高さを確認してください。');
-   return pt*96/72;
-  });
-  const sum=items=>items.reduce((v,n)=>v+n,0), nominal=widths.map(w=>Math.floor(w*7)), narrow=widths.map(w=>Math.floor(w*6));
-  const width=sum(nominal), minWidth=sum(narrow), height=sum(heights), margin=18;
-  const side=Math.floor(Math.min(minWidth,height)*0.85);
-  if(side<100)throw Error('図面を収める領域が不足しています。');
-  const x=Math.min((width-side)/2,minWidth-side-margin), y=(height-side)/2;
-  const locate=(pixels,sizes,start)=>{
-   let i=0;while(i<sizes.length-1&&pixels>=sizes[i])pixels-=sizes[i++];
-   return {index:start+i,off:Math.round(pixels*9525)};
-  };
-  const col=locate(x,narrow,16),row=locate(y,heights,7);
-  return {col,row,side:side*9525};
- }
- function imageXml(id,ref,doc){
-  const {col,row,side}=planPlacement(doc);
-  return '<xdr:oneCellAnchor xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'+
-   '<xdr:from><xdr:col>'+col.index+'</xdr:col><xdr:colOff>'+col.off+'</xdr:colOff><xdr:row>'+row.index+'</xdr:row><xdr:rowOff>'+row.off+'</xdr:rowOff></xdr:from>'+
-   '<xdr:ext cx="'+side+'" cy="'+side+'"/><xdr:pic><xdr:nvPicPr><xdr:cNvPr id="'+id+'" name="現地設置図"/><xdr:cNvPicPr><a:picLocks noChangeAspect="1"/></xdr:cNvPicPr></xdr:nvPicPr>'+
-   '<xdr:blipFill><a:blip r:embed="'+ref+'"/><a:stretch><a:fillRect/></a:stretch></xdr:blipFill>'+
-   '<xdr:spPr><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></xdr:spPr></xdr:pic><xdr:clientData/></xdr:oneCellAnchor>';
- }
  function append(raw,end,part){
   if(!raw.includes(end))throw Error('原本の図形形式が一致しません。');
   const result=raw.replace(end,part+end);xml(result);return result;
  }
- async function make(w,values,png){
+ async function make(w,values,draw){
   const sheet=updateSheet(w,values);
-  if(png.length<24||![137,80,78,71,13,10,26,10].every((x,i)=>png[i]===x))throw Error('図面画像がありません。');
+  if(typeof draw!=='function')throw Error('編集用の図面がありません。');
   const link=rid(el(w.last.doc,'drawing')[0]);
   const dr=target(xml(await HWExcel.read(w.pack,relPath(w.last.path))),link,w.last.path,'drawing');
   const raw=await HWExcel.read(w.pack,dr), tree=xml(raw);
@@ -211,16 +176,34 @@ const HWSurvey=(()=>{
   if(existing)throw Error('原本の右欄に図が入っています。記入前の原本を選んでください。');
   const id=Math.max(0,...el(tree,'cNvPr').map(n=>Number(a(n,'id'))||0))+1;
   const rel=relPath(dr), relRaw=await HWExcel.read(w.pack,rel);
-  if(!el(xml(await HWExcel.read(w.pack,'[Content_Types].xml')),'Default').some(n=>a(n,'Extension')==='png'&&a(n,'ContentType')==='image/png'))throw Error('原本の画像設定が一致しません。');
-  let i=1;while(w.pack.entries.has('xl/media/hw_survey_plan_'+i+'.png')||relRaw.includes('"rIdSurvey'+i+'"'))i++;
-  const name='hw_survey_plan_'+i+'.png', ref='rIdSurvey'+i;
+  const contentTypes=await HWExcel.read(w.pack,'[Content_Types].xml');
+  const types=el(xml(contentTypes),'Default');
+  const relIds=new Set(el(xml(relRaw),'Relationship').map(r=>a(r,'Id')));
+  const entries=new Map(),mediaRefs=[], usedExt=new Set();
+  let i=0;
+  const drawing=await draw(w.last.doc,id,img=>{
+   if(!['png','jpg'].includes(img.ext))throw Error('画像の拡張子が一致しません。');
+   let name,ref;
+   do{ i++;name='hw_survey_item_'+i+'.'+img.ext;ref='rIdSurveyItem'+i; }while(w.pack.entries.has('xl/media/'+name)||relIds.has(ref));
+   entries.set('xl/media/'+name,img.bytes);
+   mediaRefs.push('<Relationship Id="'+ref+'" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="../media/'+name+'"/>');
+   usedExt.add(img.ext);relIds.add(ref);return ref;
+  });
+  if(!drawing)throw Error('編集用の図面がありません。');
+  let newTypes='';
+  for(const ext of usedExt){
+   const expected=ext==='png'?'image/png':'image/jpeg';
+   const type=types.find(t=>a(t,'Extension').toLowerCase()===ext);
+   if(type&&a(type,'ContentType')!==expected)throw Error('原本の画像形式が一致しません。');
+   if(!type)newTypes+='<Default Extension="'+ext+'" ContentType="'+expected+'"/>';
+  }
   const view=w.bookRaw.replace(/(<workbookView\b[^>]*?)(?:\/?>)/,(tag)=>tag.replace(/\s+activeTab="[^"]*"/,'').replace(/\s*\/?>$/,end=>' activeTab="'+w.tabIndex+'"'+end));
   if(!/\bactiveTab="/.test(view))throw Error('原本の表示設定が一致しません。');
   let outSheet=sheet.replace(/<sheetView\b([^>]*?)(\/?>)/,(all,attrs,close)=>'<sheetView'+attrs.replace(/\s+tabSelected="[^"]*"/,'')+' tabSelected="1"'+close);
   const first=w.first.raw.replace(/<sheetView\b([^>]*?)(\/?>)/,(all,attrs,close)=>'<sheetView'+attrs.replace(/\s+tabSelected="[^"]*"/,'')+close);
-  const changes=new Map([[w.last.path,outSheet],[dr,append(raw,'</xdr:wsDr>',imageXml(id,ref,w.last.doc))],
-   [rel,append(relRaw,'</Relationships>','<Relationship Id="'+ref+'" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="../media/'+name+'"/>')],
-   ['xl/media/'+name,png]]);
+  const changes=new Map([[w.last.path,outSheet],[dr,append(raw,'</xdr:wsDr>',drawing)],...entries]);
+  if(mediaRefs.length)changes.set(rel,append(relRaw,'</Relationships>',mediaRefs.join('')));
+  if(newTypes)changes.set('[Content_Types].xml',append(contentTypes,'</Types>',newTypes));
   if(first!==w.first.raw)changes.set(w.first.path,first);
   if(view!==w.bookRaw)changes.set('xl/workbook.xml',view);
   return HWExcel.patch(w.pack,changes);

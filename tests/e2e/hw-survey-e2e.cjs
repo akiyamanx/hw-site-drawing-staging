@@ -57,8 +57,8 @@ if(!master)throw Error('Set HW_SURVEY_MASTER to a private Rev.20260418 template 
  await tool.click();
  await p.locator("#toggleTools").evaluate(x=>x.click());
  if(await p.locator(".settingsPane").isVisible())await p.locator("#toggleSettings").evaluate(x=>x.click());
- for(const x of [5,12]){
-  const xy=await p.locator('#cv').evaluate((svg,x)=>{const pt=new DOMPoint(x,8).matrixTransform(svg.getScreenCTM());return [pt.x,pt.y]},x);
+ for(const y of [5,12]){
+  const xy=await p.locator('#cv').evaluate((svg,y)=>{const pt=new DOMPoint(8,y).matrixTransform(svg.getScreenCTM());return [pt.x,pt.y]},y);
   await p.touchscreen.tap(...xy);
  }
  console.log('draw:',await p.locator('#status').textContent());

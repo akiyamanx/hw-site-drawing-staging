@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>COCOMI現調図 v2.03</title>
+<title>COCOMI現調図 v2.04</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0a9396">
 <meta name="mobile-web-app-capable" content="yes">
@@ -539,11 +539,11 @@ const AppProfile = (() => {
     if (!staging || typeof document === "undefined") return;
     const title = document.title || "";
     if (title && title.indexOf("（お試し）") === -1) {
-      document.title = title.replace("COCOMI現調図", "COCOMI現調図（お試し）").replace(/\bv2\.03\b/, "v2.03-stg");
+      document.title = title.replace("COCOMI現調図", "COCOMI現調図（お試し）").replace(/\bv2\.04\b/, "v2.04-stg");
     }
     const h1 = document.querySelector(".brandBlock h1");
     if (h1 && h1.textContent.indexOf("（お試し）") === -1) {
-      h1.textContent = h1.textContent.replace("COCOMI現調図", "COCOMI現調図（お試し）").replace(/\bv2\.03\b/, "v2.03-stg");
+      h1.textContent = h1.textContent.replace("COCOMI現調図", "COCOMI現調図（お試し）").replace(/\bv2\.04\b/, "v2.04-stg");
     }
     const app = document.querySelector("#homeGate .mg-app");
     if (app && app.textContent.indexOf("（お試し）") === -1) {
@@ -611,7 +611,7 @@ const AppProfile = (() => {
 
 <div class="card topBar">
   <div class="brandBlock">
-    <h1>COCOMI現調図 v2.03</h1>
+    <h1>COCOMI現調図 v2.04</h1>
     <p id="projectAutoStatus" class="small" style="margin:0" role="status">編集するとこの端末に自動保存します</p>
     <div class="note">Sペン/1本指＝作図・編集 ／ 2本指＝拡大縮小・図面移動 ／ 倍率表示をタップ＝倍率選択</div>
     <button type="button" class="home-back-btn" id="homeBackBtn">← ホーム</button>
@@ -1290,7 +1290,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
  <p id="surveyJumpNotice" role="status" hidden></p>
  <div id="surveyFields"></div>
  <div class="survey-foot"><p id="surveyAutoStatus" class="small" role="status"></p><p id="surveyStatus" role="status">この試験では Rev.20260418 の原本を使います。Excelはアップロードしません。</p>
- <button id="surveyExport" type="button" disabled>提出用：図面＋現調票をExcelに書き出す</button></div>
+ <button id="surveyExport" type="button" disabled>図面＋現調票を編集できるExcelに書き出す</button></div>
 </dialog>
 <dialog id="sheetPreview" aria-labelledby="sheetPreviewTitle">
  <header class="survey-head"><h2 id="sheetPreviewTitle"></h2><button id="sheetPreviewClose" type="button">閉じる</button></header>
@@ -1549,7 +1549,8 @@ const HWExcel=(()=>{
  return{open,read,patch,crc32,replaceScales,imageAnchor,exportDrawing};
 })();
 </script>
-<script src="hw-survey.js?v=2.03"></script>
+<script src="hw-survey.js?v=2.04"></script>
+<script src="hw-survey-drawing.js?v=2.04"></script>
 <script src="hw-guide.js?v=1.89"></script>
 <script src="hw-mail-transport.js?v=1.89"></script>
 <script src="hw-mail-source.js?v=1.89"></script>
@@ -3815,7 +3816,7 @@ function objectNode(o){
    bentLeaderNode(o,body,g);
   }else if(o.formalId && formalSymbolData[o.formalId] && o.kind!=='photo'){
    const ink=symbolInkBox(o),box=ink||{x:0,y:0,w:o.w,h:o.h};
-   body.appendChild(mk('image',{x:0,y:0,width:o.w,height:o.h,href:symbolHref(o.formalId),preserveAspectRatio:usesFreeSymbolAspect(o)?'none':'xMidYMid meet',...(ink?{'pointer-events':'none','data-ink-bounds':[box.x,box.y,box.w,box.h].join(' ')}:{})}));
+   body.appendChild(mk('image',{x:0,y:0,width:o.w,height:o.h,href:symbolHref(o.formalId),'data-formal-artwork':'',preserveAspectRatio:usesFreeSymbolAspect(o)?'none':'xMidYMid meet',...(ink?{'pointer-events':'none','data-ink-bounds':[box.x,box.y,box.w,box.h].join(' ')}:{})}));
    if(ink)body.appendChild(mk('rect',{x:box.x,y:box.y,width:box.w,height:box.h,fill:'transparent'}));
    if(o.id===selected&&selectedType==='obj')body.appendChild(mk('rect',{x:box.x,y:box.y,width:box.w,height:box.h,fill:'none',stroke:'#2f76d2','stroke-width':.06,'stroke-dasharray':'.12 .10','pointer-events':'none'}));
   }else{
@@ -5530,6 +5531,7 @@ function buildExcelSvg(){
   const href=img.getAttribute('href')||'';
   if(!href.startsWith('data:image/'))throw Error('写真を読み込み直してください。画像は端末内のデータである必要があります。');
   if(!href.startsWith('data:image/svg+xml;base64,'))return;
+  if(!img.hasAttribute('data-formal-artwork'))throw Error('写真にはPNGまたはJPEGを選んでください。');
   const xml=new TextDecoder().decode(Uint8Array.from(atob(href.split(',')[1]),c=>c.charCodeAt(0)));
   const doc=new DOMParser().parseFromString(xml,'image/svg+xml');
   if(doc.querySelector('parsererror'))throw Error('部品の画像を展開できませんでした。');
@@ -5804,11 +5806,12 @@ if(AppProfile.staging){
   const record={...projectMeta.hwSurvey06}, m=master;
   try{
    info.textContent='提出用Excelのコピーを作っています…';
-   const png=await excelPng(buildExcelSvg(),extent), blob=await HWSurvey.make(m,record,png);
+   const root=buildExcelSvg(), size=extent;
+   const blob=await HWSurvey.make(m,record,(doc,id,addMedia)=>HWSurveyDrawing.assemble(root,size,doc,id,addMedia,exportContentBounds));
    const link=node('a'), url=URL.createObjectURL(blob);
    link.href=url;link.download='試験_現地調査票_'+String(record.E11).trim().replace(/[\\/:*?"<>|\u0000-\u001f]/g,'_').slice(0,70)+'.xlsx';
    link.click();setTimeout(()=>URL.revokeObjectURL(url),60000);
-   info.textContent='試験用Excelを書き出しました。Excelで2枚目の配色・印刷プレビューを確認してください。未確認のまま提出しないでください。';
+   info.textContent='編集用Excelを書き出しました。「HW 現地調査票」の（5）設置現場図を開いて確認してください。';
   }catch(e){info.textContent='出力できません：'+e.message}
   finally{busy=false;submit.disabled=master?.rev!==HWSurvey.revision;$('surveyChoose').disabled=false;$('surveyClose').disabled=false;$('surveyToGuide').disabled=false}
  });
