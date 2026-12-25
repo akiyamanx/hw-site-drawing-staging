@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>COCOMI現調図 v2.04</title>
+<title>COCOMI現調図 v2.05</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0a9396">
 <meta name="mobile-web-app-capable" content="yes">
@@ -539,11 +539,11 @@ const AppProfile = (() => {
     if (!staging || typeof document === "undefined") return;
     const title = document.title || "";
     if (title && title.indexOf("（お試し）") === -1) {
-      document.title = title.replace("COCOMI現調図", "COCOMI現調図（お試し）").replace(/\bv2\.04\b/, "v2.04-stg");
+      document.title = title.replace("COCOMI現調図", "COCOMI現調図（お試し）").replace(/\bv2\.05\b/, "v2.05-stg");
     }
     const h1 = document.querySelector(".brandBlock h1");
     if (h1 && h1.textContent.indexOf("（お試し）") === -1) {
-      h1.textContent = h1.textContent.replace("COCOMI現調図", "COCOMI現調図（お試し）").replace(/\bv2\.04\b/, "v2.04-stg");
+      h1.textContent = h1.textContent.replace("COCOMI現調図", "COCOMI現調図（お試し）").replace(/\bv2\.05\b/, "v2.05-stg");
     }
     const app = document.querySelector("#homeGate .mg-app");
     if (app && app.textContent.indexOf("（お試し）") === -1) {
@@ -611,7 +611,7 @@ const AppProfile = (() => {
 
 <div class="card topBar">
   <div class="brandBlock">
-    <h1>COCOMI現調図 v2.04</h1>
+    <h1>COCOMI現調図 v2.05</h1>
     <p id="projectAutoStatus" class="small" style="margin:0" role="status">編集するとこの端末に自動保存します</p>
     <div class="note">Sペン/1本指＝作図・編集 ／ 2本指＝拡大縮小・図面移動 ／ 倍率表示をタップ＝倍率選択</div>
     <button type="button" class="home-back-btn" id="homeBackBtn">← ホーム</button>
@@ -1281,22 +1281,23 @@ https://github.com/nodeca/pako/blob/main/LICENSE
  <div class="survey-actions">
   <button id="surveyPrefill" type="button">事前資料から空欄を入力</button>
   <button id="surveyLivePreview" type="button">👁 現調票の入力プレビュー</button>
-  <button id="surveyChoose" type="button">⑥ Excel原本を選ぶ</button>
+  <button id="surveyChoose" type="button" aria-describedby="surveyMasterStatus">⑥ Excel原本を登録</button>
   <button id="surveyShowLayout" type="button">書式の見本を見る</button>
   <button id="surveyShowExample" type="button" aria-expanded="false" aria-controls="surveyExample" disabled>記入例（文字）</button>
   <input id="surveyTemplate" type="file" accept=".xlsx" hidden>
  </div>
+ <p id="surveyMasterStatus" class="small" role="status"></p>
  <section id="surveyExample" tabindex="-1" hidden></section>
  <p id="surveyJumpNotice" role="status" hidden></p>
  <div id="surveyFields"></div>
- <div class="survey-foot"><p id="surveyAutoStatus" class="small" role="status"></p><p id="surveyStatus" role="status">この試験では Rev.20260418 の原本を使います。Excelはアップロードしません。</p>
+ <div class="survey-foot"><p id="surveyAutoStatus" class="small" role="status"></p><p id="surveyStatus" role="status"></p>
  <button id="surveyExport" type="button" disabled>図面＋現調票を編集できるExcelに書き出す</button></div>
 </dialog>
 <dialog id="sheetPreview" aria-labelledby="sheetPreviewTitle">
  <header class="survey-head"><h2 id="sheetPreviewTitle"></h2><button id="sheetPreviewClose" type="button">閉じる</button></header>
  <p class="guide-hint">原本のセル配置で見る簡易プレビュー。色・ロゴ・印刷時の見た目はExcelの印刷プレビューで確認してください。</p>
  <div id="sheetPreviewTools" class="survey-actions"><button id="sheetPreviewFit" type="button">横幅に合わせる</button><button id="sheetPreviewMinus" type="button" aria-label="縮小">−</button><output id="sheetPreviewZoom"></output><button id="sheetPreviewPlus" type="button" aria-label="拡大">＋</button></div>
- <p id="sheetPreviewState" role="status"></p><button id="sheetPreviewChoose" type="button" hidden>⑥ Excel原本を選ぶ</button>
+ <p id="sheetPreviewState" role="status"></p><button id="sheetPreviewChoose" type="button" hidden>⑥ Excel原本を登録</button>
  <div id="sheetPreviewViewport" tabindex="0" aria-label="原本プレビュー。拡大時は指で左右に移動"><div id="sheetPreviewShell"></div></div>
 </dialog>
 <dialog id="surveyLayout" aria-labelledby="surveyLayoutTitle">
@@ -5669,7 +5670,7 @@ if(AppProfile.staging){
   finally{savingLayout=false;layoutChoose.disabled=false}
  });
  const form=$('surveyFields'), info=$('surveyStatus'), example=$('surveyExample'), submit=$('surveyExport'), fileInput=$('surveyTemplate');
- let master=null, selection=0, busy=false;
+ let master=null, masterLabel='', masterLoad=null, choosingMaster=false, busy=false;
  const inputs=new Map(), surveyPositions=new Map();
  const surveyFlowStatus=node('p',undefined,'guide-assessment');
  surveyFlowStatus.id='surveyFlowStatus';surveyFlowStatus.setAttribute('aria-live','polite');
@@ -5718,6 +5719,7 @@ if(AppProfile.staging){
    jumpNotice.textContent='ガイドから移動：'+caption;
   }
   resetPreview();paintSurveyFlow();surveyDialog.showModal();
+  restoreSurveyMaster();
   const position=()=>{
    if(!surveyDialog.open)return;
    if(!label){surveyDialog.scrollTop=place?.top||0;return;}
@@ -5751,20 +5753,50 @@ if(AppProfile.staging){
   else info.textContent='自動保存できませんでした。入力を控えてから閉じてください。Escで閉じられます。';
  });
  surveyDialog.addEventListener('cancel',e=>{if(busy)e.preventDefault();else{updateValues();rememberSurvey();scheduleAutosave()}});
- function setSurveyMaster(m){
-  master=m;$('surveyShowExample').disabled=false;const dl=$('surveyStaffList');
-  dl.replaceChildren(...m.staffChoices.map(v=>{const o=node('option');o.value=v;return o;}));
-  submit.disabled=m.rev!==HWSurvey.revision;
- }
  const surveyPreviewKey='survey:preview-original';
+ const masterStatus=$('surveyMasterStatus'), choose=$('surveyChoose'), previewChoose=$('sheetPreviewChoose');
+ function masterControls(){
+  choose.disabled=previewChoose.disabled=choosingMaster||busy;
+  choose.textContent=master?'⑥ Excel原本を変更':'⑥ Excel原本を登録';
+  submit.disabled=choosingMaster||busy||!master;
+  $('surveyShowExample').disabled=choosingMaster||!master;
+ }
+ function setSurveyMaster(m,name){
+  master=m;const dl=$('surveyStaffList');
+  dl.replaceChildren(...m.staffChoices.map(v=>{const o=node('option');o.value=v;return o;}));
+  masterLabel='使用中：'+name+'（'+m.rev+'・この端末に保存済み）';
+  masterStatus.textContent=masterLabel;
+  info.textContent='';
+ }
+ function restoreSurveyMaster(){
+  if(master||choosingMaster)return Promise.resolve(master);
+  if(masterLoad)return masterLoad;
+  choosingMaster=true;masterControls();
+  masterStatus.textContent='保存済みの原本を確認しています…';
+  masterLoad=(async()=>{
+   try{
+    const rec=await dbGet(surveyPreviewKey);
+    if(rec?.blob)setSurveyMaster(await HWSurvey.openMaster(new File([rec.blob],rec.name)),rec.name);
+    else{
+     masterStatus.textContent='未登録：最初の1回だけ、4月版の⑥原本を登録してください。';
+     info.textContent='書き出すには、上の「⑥ Excel原本を登録」を押してください。';
+    }
+   }catch(e){
+    masterStatus.textContent='保存済みの原本を使えません。⑥の原本を登録し直してください。';
+    info.textContent='書き出すには、上の「⑥ Excel原本を登録」を押してください。';
+   }finally{choosingMaster=false;masterControls();masterLoad=null;}
+   return master;
+  })();
+  return masterLoad;
+ }
  async function showLivePreview(){
   const title='現地調査票：いまの入力プレビュー';
   if(!master){
-   HWSheetPreview.notice(title,'この端末の原本を確認中…');
-   try{const rec=await dbGet(surveyPreviewKey);if(rec?.blob)setSurveyMaster(await HWSurvey.open(new File([rec.blob],rec.name)));}catch{}
+   HWSheetPreview.notice(title,'保存済みの原本を確認しています…');
+   await restoreSurveyMaster();
    if(!$('sheetPreview').open)return;
   }
-  if(!master||master.rev!==HWSurvey.revision){HWSheetPreview.notice(title,'最初の1回だけ4月版の⑥ Excel原本を選んでください。原本はこの端末に保存されます。',true);return;}
+  if(!master){HWSheetPreview.notice(title,'最初の1回だけ、4月版の⑥ Excel原本を登録してください。原本はこの端末にだけ保存します。',true);return;}
   try{
    const hasPlan=objects.length||walls.length||doors.length;
    HWSheetPreview.render(HWSurvey.preview(master,projectMeta.hwSurvey06||{},hasPlan?buildExcelSvg():null));
@@ -5772,19 +5804,28 @@ if(AppProfile.staging){
  }
  $('surveyLivePreview').addEventListener('click',()=>{updateValues();showLivePreview()});
  $('guideSheetPreview').addEventListener('click',showLivePreview);
- $('sheetPreviewChoose').addEventListener('click',()=>fileInput.click());
- $('surveyChoose').addEventListener('click',()=>fileInput.click());
+ const pickSurveyMaster=()=>{if(!choosingMaster&&!busy)fileInput.click()};
+ previewChoose.addEventListener('click',pickSurveyMaster);
+ choose.addEventListener('click',pickSurveyMaster);
  fileInput.addEventListener('change',async()=>{
-  const f=fileInput.files?.[0], turn=++selection;fileInput.value='';
-  if(!f)return;
-  master=null;resetPreview();submit.disabled=true;$('surveyShowExample').disabled=true;info.textContent='Excel原本を確認しています…';
+  const f=fileInput.files?.[0];fileInput.value='';
+  if(!f||choosingMaster||busy)return;
+  choosingMaster=true;masterControls();
+  masterStatus.textContent='選んだ原本を確認しています…';
+  let error='';
   try{
-   const m=await HWSurvey.open(f);if(turn!==selection)return;
-   setSurveyMaster(m);
-   info.textContent=submit.disabled?'見本は読めますが、この原本の版は出力対象外です。':'原本を確認しました（'+m.rev+'）。見本の値は転記しません。';
-   if(m.rev===HWSurvey.revision){try{await dbPut({key:surveyPreviewKey,kind:'surveyReference',name:f.name,blob:f});}catch{}}
-   if(turn===selection&&$('sheetPreview').open)await showLivePreview();
-  }catch(e){if(turn===selection){info.textContent=e.message;if($('sheetPreview').open)HWSheetPreview.notice('現地調査票：いまの入力プレビュー',e.message,true)}}
+   const m=await HWSurvey.openMaster(f);
+   try{await dbPut({key:surveyPreviewKey,kind:'surveyReference',name:f.name,blob:f});}
+   catch{throw Error('原本をこの端末に保存できませんでした。');}
+   resetPreview();setSurveyMaster(m,f.name);
+  }catch(e){
+   error=e.message;
+   masterStatus.textContent=error+(master?' 変更していません。'+masterLabel:'');
+  }finally{choosingMaster=false;masterControls();}
+  if($('sheetPreview').open){
+   if(error)HWSheetPreview.notice('現地調査票：いまの入力プレビュー',error+(master?' 登録済みの原本はそのままです。':''),true);
+   else await showLivePreview();
+  }
  });
  $('surveyShowExample').addEventListener('click',()=>{
   if(!master)return;
@@ -5798,11 +5839,11 @@ if(AppProfile.staging){
   example.hidden=false;$('surveyShowExample').setAttribute('aria-expanded','true');example.focus();
  });
  submit.addEventListener('click',async()=>{
-  if(!master||busy)return;
+  if(!master||busy||choosingMaster)return;
   if(!objects.length&&!walls.length&&!doors.length){info.textContent='右欄に入れる図がありません。いったん戻って、図面を描いてください。';return}
   updateValues();
   if(!projectMeta.hwSurvey06?.E11){info.textContent='先に会社名を入力してください。';inputs.get('E11').focus();return}
-  busy=true;submit.disabled=true;$('surveyChoose').disabled=true;$('surveyClose').disabled=true;$('surveyToGuide').disabled=true;
+  busy=true;masterControls();$('surveyClose').disabled=true;$('surveyToGuide').disabled=true;
   const record={...projectMeta.hwSurvey06}, m=master;
   try{
    info.textContent='提出用Excelのコピーを作っています…';
@@ -5813,7 +5854,7 @@ if(AppProfile.staging){
    link.click();setTimeout(()=>URL.revokeObjectURL(url),60000);
    info.textContent='編集用Excelを書き出しました。「HW 現地調査票」の（5）設置現場図を開いて確認してください。';
   }catch(e){info.textContent='出力できません：'+e.message}
-  finally{busy=false;submit.disabled=master?.rev!==HWSurvey.revision;$('surveyChoose').disabled=false;$('surveyClose').disabled=false;$('surveyToGuide').disabled=false}
+  finally{busy=false;masterControls();$('surveyClose').disabled=false;$('surveyToGuide').disabled=false}
  });
 }
 

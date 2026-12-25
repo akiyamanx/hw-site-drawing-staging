@@ -1,6 +1,7 @@
 const { chromium }=require('playwright');
 const assert=require('node:assert/strict');
-const { resolve }=require('node:path');
+const { resolve,basename }=require('node:path');
+const { readFileSync }=require('node:fs');
 const root=process.env.HW_SURVEY_TEST_URL||'http://127.0.0.1:18736';
 const master=process.env.HW_SURVEY_MASTER;
 if(!master)throw Error('Set HW_SURVEY_MASTER to a private Rev.20260418 template kept outside the repository.');
@@ -21,6 +22,8 @@ if(!master)throw Error('Set HW_SURVEY_MASTER to a private Rev.20260418 template 
   await p.locator('#openSurvey').click();
  };
  await open();
+ await p.getByRole('button',{name:'⑥ Excel原本を登録',exact:true}).waitFor();
+ assert.equal(await p.locator('#surveyExport').isDisabled(),true);
  await p.locator('#survey_E11').fill('試験 株式会社・青空設備');
  await p.locator('#survey_N19').fill('12.6');
  await p.locator('#survey_N20').fill('0');
@@ -40,6 +43,9 @@ if(!master)throw Error('Set HW_SURVEY_MASTER to a private Rev.20260418 template 
  await p.locator('#homeContinue').click();
  console.log('reopened');
  await open();
+ await p.waitForFunction(()=>!document.querySelector('#surveyExport').disabled);
+ assert.ok((await p.locator('#surveyMasterStatus').innerText()).includes(basename(master)));
+ assert.equal(await p.locator('#surveyChoose').innerText(),'⑥ Excel原本を変更');
  assert.equal(await p.locator('#survey_N20').inputValue(),'0');
  assert.equal(await p.locator('#survey_N21').inputValue(),'');
  await p.locator('#surveyLivePreview').click();await p.locator('#sheetPreview [data-cell=N19]').waitFor();
@@ -48,8 +54,18 @@ if(!master)throw Error('Set HW_SURVEY_MASTER to a private Rev.20260418 template 
  assert.equal(await p.locator('#sheetPreview [data-cell=N21]').getAttribute('data-entry'),'missing');
  await p.locator('#sheetPreviewPlus').click();await p.locator('#sheetPreviewClose').click();
  const [fileChooser]=await Promise.all([p.waitForEvent('filechooser'),p.locator('#surveyChoose').click()]);
- await fileChooser.setFiles(master);
- await p.waitForFunction(()=>!document.querySelector('#surveyExport').disabled);
+ await fileChooser.setFiles({name:'違うファイル.xlsx',mimeType:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',buffer:Buffer.from('not xlsx')});
+ await p.getByText('変更していません。',{exact:false}).waitFor();
+ assert.ok((await p.locator('#surveyMasterStatus').innerText()).includes(basename(master)));
+ assert.equal(await p.locator('#surveyExport').isDisabled(),false);
+ await p.locator('#surveyTemplate').setInputFiles({name:'再登録した原本.xlsx',mimeType:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',buffer:readFileSync(master)});
+ await p.getByText('使用中：再登録した原本.xlsx',{exact:false}).waitFor();
+ await p.locator('#surveyClose').click();
+ await p.reload();
+ await p.locator('#homeContinue').click();
+ await open();
+ await p.getByText('使用中：再登録した原本.xlsx',{exact:false}).waitFor();
+ assert.equal(await p.locator('#surveyExport').isDisabled(),false);
  // Test through the visible drawing UI: place a wall. Default editor is empty.
  await p.locator('#surveyClose').click();
  const tool=p.locator('#wallTool');

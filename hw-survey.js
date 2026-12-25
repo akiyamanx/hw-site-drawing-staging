@@ -132,17 +132,23 @@ const HWSurvey=(()=>{
   if(s.length>(type==='memo'?150:100)||/[\u0000-\u0008\u000b\u000c\u000e-\u001f\ufffe\uffff]/.test(s))throw Error(label+'の文字数・書式を確認してください。');
   return s;
  }
- function updateSheet(w,values){
+ function checkLayout(w){
   if(w.rev!==revision||!el(w.last.doc,'mergeCell').some(c=>a(c,'ref')==='Q8:AB48')||
-    !el(w.last.doc,'pageSetup').some(p=>a(p,'orientation')==='landscape'&&a(p,'paperSize')==='8'))throw Error('このお試し版は Rev.20260418 の原本だけを書き出せます。ほかの版は書き換えていません。');
+    !el(w.last.doc,'pageSetup').some(p=>a(p,'orientation')==='landscape'&&a(p,'paperSize')==='8'))throw Error('この版では '+revision+' の原本を使えます。新しい版は対応確認が必要です。');
+ }
+ function checkCell(w,ref,label){
+  const c=w.last.cells.get(ref);
+  if(!c||el(c,'f').length)throw Error(label+'のセルが原本と一致しません。');
+  const old=originalValue(c,w.strings);
+  if(old!==''&&!defaultsToClear.has(ref)&&!(keepPlaceholders.has(ref)&&old==='箇所'))throw Error(label+'は入力済みです。記入前の原本を選んでください。');
+ }
+ function updateSheet(w,values){
+  checkLayout(w);
   const edits=new Map();
   for(const [ref,label,type] of list){
    const raw=values[ref], val=normalized(raw,type,label);
    if(val===null&&!defaultsToClear.has(ref))continue;
-   const c=w.last.cells.get(ref);
-   if(!c||el(c,'f').length)throw Error(label+'のセルが原本と一致しません。');
-   const old=originalValue(c,w.strings);
-   if(old!==''&&!defaultsToClear.has(ref)&&!(keepPlaceholders.has(ref)&&old==='箇所'))throw Error(label+'は入力済みです。記入前の原本を選んでください。');
+   checkCell(w,ref,label);
    const body=val===null?'':typeof val==='number'?'<v>'+val+'</v>':'<is><t xml:space="preserve">'+escape(val)+'</t></is>';
    edits.set(ref,{body,isText:typeof val==='string'});
   }
@@ -159,9 +165,7 @@ const HWSurvey=(()=>{
   if(!raw.includes(end))throw Error('原本の図形形式が一致しません。');
   const result=raw.replace(end,part+end);xml(result);return result;
  }
- async function make(w,values,draw){
-  const sheet=updateSheet(w,values);
-  if(typeof draw!=='function')throw Error('編集用の図面がありません。');
+ async function baseDrawing(w){
   const link=rid(el(w.last.doc,'drawing')[0]);
   const dr=target(xml(await HWExcel.read(w.pack,relPath(w.last.path))),link,w.last.path,'drawing');
   const raw=await HWExcel.read(w.pack,dr), tree=xml(raw);
@@ -174,6 +178,19 @@ const HWSurvey=(()=>{
    return +textOf(f,'col')<28&&+(t?textOf(t,'col'):textOf(f,'col'))>=16&&+textOf(f,'row')<48&&+(t?textOf(t,'row'):textOf(f,'row'))>=7;
   });
   if(existing)throw Error('原本の右欄に図が入っています。記入前の原本を選んでください。');
+  return {dr,raw,tree};
+ }
+ async function openMaster(file){
+  const w=await open(file);
+  checkLayout(w);
+  for(const [ref,label] of list)checkCell(w,ref,label);
+  await baseDrawing(w);
+  return w;
+ }
+ async function make(w,values,draw){
+  const sheet=updateSheet(w,values);
+  if(typeof draw!=='function')throw Error('編集用の図面がありません。');
+  const {dr,raw,tree}=await baseDrawing(w);
   const id=Math.max(0,...el(tree,'cNvPr').map(n=>Number(a(n,'id'))||0))+1;
   const rel=relPath(dr), relRaw=await HWExcel.read(w.pack,rel);
   const contentTypes=await HWExcel.read(w.pack,'[Content_Types].xml');
@@ -213,5 +230,5 @@ const HWSurvey=(()=>{
   for(const [ref] of list)if(Object.hasOwn(values,ref)||defaultsToClear.has(ref))out[ref]=values[ref]??'';
   return{doc:w.last.doc,styles:w.styles,strings:w.strings,area:'A1:AB54',fields:slots,values:out,missing:[...slots].filter(ref=>!String(values[ref]??'').trim()),drawing,emptyDrawing:!drawing,heading:'現地調査票：いまの入力プレビュー'};
  }
- return{fields,revision,open,sampleValues,make,choices,fieldControl,setControlValue,preview};
+ return{fields,revision,open,openMaster,sampleValues,make,choices,fieldControl,setControlValue,preview};
 })();
